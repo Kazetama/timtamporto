@@ -1,9 +1,23 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { createDbClient } from "@/lib/supabase/db";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ArrowLeft02Icon,
+  ArrowUpRight01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { projects } from "@/lib/projects";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return projects.map((project) => ({
+    slug: project.slug,
+  }));
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -11,244 +25,374 @@ interface PageProps {
 
 export default async function ProjectDetailsPage({ params }: PageProps) {
   const { slug } = await params;
-  let project = null;
-
-  try {
-    const db = createDbClient();
-    const { data, error } = await db
-      .from("projects")
-      .select("*")
-      .eq("slug", slug)
-      .maybeSingle();
-
-    if (error) {
-      console.error("Error loading project details from Supabase:", error);
-    } else if (data) {
-      project = {
-        slug: data.slug,
-        title: data.title,
-        description: data.description,
-        longDescription: data.long_description,
-        tags: data.tags || [],
-        githubUrl: data.github_url,
-        liveUrl: data.live_url,
-        status: data.status,
-        imageUrl: data.image_url,
-        role: data.role,
-        features: data.features || [],
-        challenges: data.challenges,
-        solutions: data.solutions,
-      };
-    }
-  } catch (err) {
-    console.error("System error loading project details:", err);
-  }
+  const projectIndex = projects.findIndex((p) => p.slug === slug);
+  const project = projectIndex >= 0 ? projects[projectIndex] : null;
 
   if (!project) {
     notFound();
   }
 
+  const nextProject = projects[(projectIndex + 1) % projects.length];
+  const caseNumber = String(projectIndex + 1).padStart(2, "0");
+
   return (
-    <div className="relative w-full min-h-screen pt-12 md:pt-24 pb-12 px-6 md:px-12 flex flex-col items-center md:items-start overflow-hidden">
-      
-      {/* Dynamic Background Pattern */}
-      <div
-        className="absolute inset-0 z-0 opacity-[0.05] dark:opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: "radial-gradient(circle at center, currentColor 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
-      
-      {/* Background Gradient Orbs */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-teal-500/10 blur-[120px]" />
-      </div>
-
-      {/* Content Container */}
-      <div className="relative z-10 w-full max-w-5xl animate-in fade-in slide-in-from-bottom-8 duration-1000 mt-4">
-        
-        {/* Back Navigation Button */}
-        <Link 
-          href="/projects" 
-          className="inline-flex items-center gap-2 mb-8 text-xs font-bold text-muted-foreground hover:text-foreground border border-border bg-card px-4 py-2.5 rounded-xl transition-all duration-300 active:scale-95 shadow-sm group"
+    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
+      <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* TOP NAVIGATION & CASE STUDY BAR */}
+        <Card
+          size="sm"
+          className="flex-row flex-wrap items-center justify-between gap-3 py-3 px-4 sm:px-5 rounded-2xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 transition-transform group-hover:-translate-x-1">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          Kembali ke Project
-        </Link>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-8 px-3.5 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-[11px] font-bold uppercase tracking-wider transition-colors"
+          >
+            <Link href="/projects">
+              <HugeiconsIcon icon={ArrowLeft02Icon} className="size-3.5" />
+              <span>Back to Projects</span>
+            </Link>
+          </Button>
 
-        {/* Header Block */}
-        <div className="flex flex-col gap-4 items-start mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border shadow-sm">
-            <span className={`text-[10px] font-bold tracking-wider uppercase ${
-              project.status === "completed" ? "text-green-400" : "text-yellow-400"
-            }`}>
-              {project.status === "in-progress" ? "In Progress" : project.status}
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              {`CASE STUDY // ${caseNumber}`}
             </span>
+            <Badge
+              variant="outline"
+              className="h-5 px-2.5 rounded-full border-border bg-muted/50 font-mono text-[9px] uppercase tracking-wider text-foreground"
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  project.status === "completed"
+                    ? "bg-emerald-500"
+                    : project.status === "in-progress"
+                    ? "bg-amber-400"
+                    : "bg-zinc-400"
+                }`}
+              />
+              {project.status === "in-progress" ? "In Progress" : project.status}
+            </Badge>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
-            {project.title}
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground font-semibold flex flex-wrap items-center gap-2">
-            <span className="text-blue-400">{project.role}</span>
-          </p>
-        </div>
+        </Card>
 
-        {/* Wide Visual Banner */}
-        <div className="relative w-full h-[240px] sm:h-[400px] rounded-3xl overflow-hidden border border-border/80 shadow-lg mb-10 shrink-0">
-          <Image 
-            src={project.imageUrl}
-            alt={project.title}
-            fill
-            sizes="100vw"
-            priority
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/10 to-transparent" />
-        </div>
-
-        {/* Content Layout Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10 w-full items-start">
-          
-          {/* Main Column (Overview, Features, Challenges) */}
-          <div className="lg:col-span-2 flex flex-col gap-8">
-            
-            {/* Overview */}
-            <div className="flex flex-col gap-4 animate-in fade-in duration-500">
-              <h2 className="text-lg font-bold text-foreground border-b border-border pb-2">
-                Project Overview
-              </h2>
-              <p className="text-[15px] sm:text-base text-muted-foreground leading-relaxed text-pretty whitespace-pre-wrap">
-                {project.longDescription}
+        {/* HERO DOSSIER CLUSTER (7 + 5 Split) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full">
+          {/* Left Hero Title & Actions Tile */}
+          <Card className="lg:col-span-7 justify-between gap-6 p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
+            <div className="flex flex-col gap-3">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                {`ROLE // ${project.role}`}
+              </span>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tighter text-foreground leading-[1.02]">
+                {project.title}
+              </h1>
+              <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed max-w-2xl">
+                {project.description}
               </p>
             </div>
 
-            {/* Key Features */}
-            {project.features && project.features.length > 0 && (
-              <div className="flex flex-col gap-4 animate-in fade-in duration-500">
-                <h2 className="text-lg font-bold text-foreground border-b border-border pb-2">
-                  Key Features
-                </h2>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm text-muted-foreground">
-                  {project.features.map((feature: string, idx: number) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-blue-500 shrink-0 mt-0.5">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span>{feature}</span>
-                    </li>
+            <div className="flex flex-col gap-4 pt-2">
+              {project.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {project.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="font-mono text-[10px] font-semibold uppercase tracking-wider text-foreground/85 bg-muted/60 px-2.5 py-1 rounded-full border border-border/70"
+                    >
+                      {tag}
+                    </span>
                   ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Challenges & Solutions */}
-            <div className="flex flex-col gap-5 animate-in fade-in duration-500">
-              <h2 className="text-lg font-bold text-foreground border-b border-border pb-2">
-                Challenges & Solutions
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="flex flex-col gap-2.5 bg-zinc-900/40 border border-zinc-900/60 rounded-2xl p-5 shadow-sm">
-                  <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
-                    ⚠️ Challenge
-                  </h4>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {project.challenges}
-                  </p>
                 </div>
+              )}
 
-                <div className="flex flex-col gap-2.5 bg-blue-500/5 border border-blue-500/10 rounded-2xl p-5 shadow-sm">
-                  <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
-                    🚀 Solution
-                  </h4>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {project.solutions}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Sidebar Metadata & Links */}
-          <div className="flex flex-col gap-6 lg:sticky lg:top-24 animate-in fade-in duration-500">
-            
-            {/* Info Card */}
-            <div className="border border-border bg-card rounded-2xl p-6 flex flex-col gap-5 shadow-sm">
-              <h3 className="text-sm font-bold text-card-foreground border-b border-border pb-2 uppercase tracking-wider">
-                Project Details
-              </h3>
-
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col">
-                  <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider">Role</span>
-                  <span className="text-sm font-semibold text-foreground">{project.role}</span>
-                </div>
-                
-                <div className="flex flex-col">
-                  <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider">Status</span>
-                  <span className="text-sm font-semibold text-foreground capitalize">{project.status === "in-progress" ? "In Progress" : project.status}</span>
-                </div>
-
-                {project.tags && project.tags.length > 0 && (
-                  <div className="flex flex-col">
-                    <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider">Technologies</span>
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {project.tags.map((tag: string) => (
-                        <span 
-                          key={tag} 
-                          className="text-[10px] font-medium text-muted-foreground bg-muted px-2.5 py-0.5 rounded border border-border"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col gap-2 border-t border-border pt-4">
-                {project.githubUrl && (
-                  <a 
-                    href={project.githubUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="flex items-center justify-center gap-2 hover:bg-muted border border-border px-4 py-2.5 rounded-xl text-xs font-bold text-foreground transition-all duration-300"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-                      <path d="M9 18c-4.51 2-5-2-7-2" />
-                    </svg>
-                    Source Code
-                  </a>
-                )}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 {project.liveUrl && project.liveUrl !== "#" && (
-                  <a 
-                    href={project.liveUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+                  <Button
+                    asChild
+                    className="h-10 px-6 rounded-full border border-foreground/15 bg-gradient-to-r from-[#FFAE88] via-[#F794D1] to-[#63C5F4] text-zinc-950 font-bold text-xs tracking-tight hover:brightness-105 transition-all"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
-                    Live Preview
-                  </a>
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Live Preview</span>
+                      <HugeiconsIcon
+                        icon={ArrowUpRight01Icon}
+                        className="size-4"
+                      />
+                    </a>
+                  </Button>
+                )}
+
+                {project.githubUrl && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-10 px-5 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-bold text-xs tracking-tight transition-colors"
+                  >
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Source Code</span>
+                      <HugeiconsIcon
+                        icon={ArrowUpRight01Icon}
+                        className="size-3.5"
+                      />
+                    </a>
+                  </Button>
                 )}
               </div>
             </div>
+          </Card>
 
-          </div>
+          {/* Right Showcase Image Bento Tile */}
+          <Card className="lg:col-span-5 justify-between gap-3 p-4 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none group">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-1.5 text-foreground">
+                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M8 1.5 A6.5 6.5 0 0 1 8 14.5 Z" fill="currentColor" />
+                </svg>
+                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+                  <path
+                    d="M8 1v14M1 8h14M3.05 3.05l9.9 9.9M12.95 3.05l-9.9 9.9"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                VISUAL // PREVIEW
+              </span>
+            </div>
 
+            <div className="relative w-full min-h-[220px] sm:min-h-[260px] flex-1 rounded-2xl overflow-hidden border border-border/80 bg-muted">
+              <Image
+                src={project.imageUrl}
+                alt={project.title}
+                fill
+                sizes="(max-width: 1024px) 100vw, 45vw"
+                priority
+                className="object-cover grayscale-[20%] contrast-110 transition-all duration-500 group-hover:grayscale-0 group-hover:scale-105"
+              />
+            </div>
+
+            <div className="flex items-center justify-between px-1 font-mono text-[10px] text-muted-foreground">
+              <span className="truncate">{project.slug}</span>
+              <span>FIG. {caseNumber}</span>
+            </div>
+          </Card>
         </div>
 
+        {/* MAIN CONTENT & STICKY SIDEBAR DOSSIER (8 + 4 Split) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full items-start">
+          {/* Left Column: Overview, Features, Challenges & Solutions (8 cols) */}
+          <div className="lg:col-span-8 flex flex-col gap-2.5">
+            {/* 01 // Overview */}
+            <Card className="p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-4">
+              <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  01 // OVERVIEW
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  SUMMARY
+                </span>
+              </div>
+              <h2 className="text-xl font-black tracking-tight text-foreground">
+                Project Overview
+              </h2>
+              <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                {project.longDescription}
+              </p>
+            </Card>
+
+            {/* 02 // Key Features */}
+            {project.features && project.features.length > 0 && (
+              <Card className="p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-4">
+                <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    02 // CAPABILITIES
+                  </span>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {`${String(project.features.length).padStart(2, "0")} FEATURES`}
+                  </span>
+                </div>
+                <h2 className="text-xl font-black tracking-tight text-foreground">
+                  Key Features
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {project.features.map((feature, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-3 p-4 rounded-2xl border border-border/80 bg-muted/30"
+                    >
+                      <span className="size-6 rounded-full bg-foreground text-background flex items-center justify-center shrink-0 mt-0.5">
+                        <HugeiconsIcon icon={Tick02Icon} className="size-3.5" />
+                      </span>
+                      <div className="flex flex-col gap-1">
+                        <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                          {`FEAT // 0${idx + 1}`}
+                        </span>
+                        <span className="text-xs sm:text-[13px] text-foreground leading-relaxed font-medium">
+                          {feature}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+
+            {/* 03 // Challenges & Solutions */}
+            {(project.challenges || project.solutions) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {project.challenges && (
+                  <Card className="p-6 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-3">
+                    <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                      <Badge
+                        variant="outline"
+                        className="h-5 px-2.5 rounded-full border-amber-500/40 bg-amber-500/10 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400"
+                      >
+                        CHALLENGE
+                      </Badge>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        01
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                      {project.challenges}
+                    </p>
+                  </Card>
+                )}
+
+                {project.solutions && (
+                  <Card className="p-6 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-3">
+                    <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                      <Badge
+                        variant="outline"
+                        className="h-5 px-2.5 rounded-full border-emerald-500/40 bg-emerald-500/10 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400"
+                      >
+                        SOLUTION
+                      </Badge>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        02
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                      {project.solutions}
+                    </p>
+                  </Card>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Sticky Specs + Next Case Study Wireframe Card (4 cols) */}
+          <div className="lg:col-span-4 flex flex-col gap-2.5 lg:sticky lg:top-2.5">
+            <Card className="p-6 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-4">
+              <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  SPEC // DETAILS
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {caseNumber}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-3.5 text-xs">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Role
+                  </span>
+                  <span className="text-sm font-bold text-foreground">
+                    {project.role}
+                  </span>
+                </div>
+
+                <Separator className="bg-border/60" />
+
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Status
+                  </span>
+                  <span className="text-sm font-bold text-foreground capitalize">
+                    {project.status === "in-progress"
+                      ? "In Progress"
+                      : project.status}
+                  </span>
+                </div>
+
+                <Separator className="bg-border/60" />
+
+                <div className="flex flex-col gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Stack
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="font-mono text-[10px] font-semibold uppercase tracking-wider text-foreground bg-muted/60 px-2.5 py-0.5 rounded-full border border-border/70"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {/* Next Case Study Wireframe Card */}
+            {nextProject && nextProject.slug !== project.slug && (
+              <Link
+                href={`/projects/${nextProject.slug}`}
+                className="group block focus:outline-none"
+              >
+                <Card className="relative overflow-hidden p-6 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-4 transition-colors hover:border-foreground/50">
+                  <svg
+                    viewBox="0 0 220 150"
+                    className="pointer-events-none absolute -right-4 -bottom-4 w-48 h-32 text-foreground/15 dark:text-foreground/10 transition-transform duration-500 group-hover:scale-105"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle cx="170" cy="125" r="32" stroke="currentColor" strokeWidth="1" />
+                    <circle cx="170" cy="125" r="60" stroke="currentColor" strokeWidth="1" />
+                    <circle cx="170" cy="125" r="90" stroke="currentColor" strokeWidth="1" />
+                    <line x1="170" y1="125" x2="20" y2="20" stroke="currentColor" strokeWidth="1" />
+                    <line x1="170" y1="125" x2="70" y2="0" stroke="currentColor" strokeWidth="1" />
+                  </svg>
+
+                  <div className="relative z-10 flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                      NEXT // CASE STUDY
+                    </span>
+                    <span className="size-8 rounded-full border border-border bg-background flex items-center justify-center text-foreground transition-colors group-hover:bg-foreground group-hover:text-background">
+                      <HugeiconsIcon
+                        icon={ArrowUpRight01Icon}
+                        className="size-4"
+                      />
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex flex-col gap-1">
+                    <h3 className="text-lg font-black tracking-tight text-foreground">
+                      {nextProject.title}
+                    </h3>
+                    <span className="font-mono text-[11px] text-muted-foreground line-clamp-1">
+                      {nextProject.role}
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

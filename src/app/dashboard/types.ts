@@ -26,32 +26,24 @@ export interface ContributionDay {
   level: 0 | 1 | 2 | 3 | 4;
 }
 
-export interface RawGithubRepo {
-  fork: boolean;
-  stargazers_count: number;
+export interface LanguageStat {
   name: string;
-  language: string | null;
-  html_url: string;
-  description: string | null;
-  updated_at: string;
-}
-
-export interface DenoContributionDay {
+  count: number;
+  percentage: number;
   color: string;
-  contributionCount: number;
-  contributionLevel: string;
-  date: string;
-}
-
-export interface DenoGithubContributions {
-  totalContributions: number;
-  contributions: DenoContributionDay[][];
 }
 
 export interface SpotifyData {
   isPlaying: boolean;
+  isRecentlyPlayed?: boolean;
   song: string;
   artist: string;
   album: string;
   albumArtUrl: string;
+  songUrl?: string;
+  progressMs?: number;
+  durationMs?: number;
+  playedAt?: string;
+  source?: "spotify-api" | "lanyard";
+  spotifyApiConfigured?: boolean;
 }

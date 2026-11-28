@@ -1,45 +1,114 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ArrowUpRight01Icon,
+  Copy01Icon,
+  Location01Icon,
+  RefreshIcon,
+  SentIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { MailIcon, SOCIAL_META } from "@/components/SocialIcons";
+import { KEDIRI_SPOTS, PROFILE_INFO, SOCIAL_LINKS } from "@/constants/portfolio";
+import { cn } from "@/lib/utils";
 
-// Dynamic import of Leaflet Map to prevent SSR "window is not defined" issues
 const ContactMap = dynamic(() => import("@/components/widgets/ContactMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full min-h-[350px] md:min-h-[450px] bg-muted/30 dark:bg-zinc-900/30 rounded-2xl flex items-center justify-center border border-border/80 animate-pulse">
-      <div className="flex flex-col items-center gap-3">
-        <svg className="animate-spin h-6 w-6 text-blue-500" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
-        <span className="text-xs text-muted-foreground font-medium">Loading map widget...</span>
-      </div>
+    <div className="w-full h-full min-h-[280px] rounded-2xl border border-border/80 bg-muted/30 flex items-center justify-center animate-pulse">
+      <span className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
+        Loading map...
+      </span>
     </div>
   ),
 });
+
+const INQUIRY_TOPICS = [
+  { id: "laravel", label: "Laravel System", subject: "Diskusi Project Laravel" },
+  { id: "fullstack", label: "Full-Stack Web", subject: "Pembuatan Website / Aplikasi" },
+  { id: "ui", label: "UI/UX Revamp", subject: "Redesign Tampilan UI Web" },
+  { id: "collab", label: "Collaboration", subject: "Ajakan Kolaborasi / Event" },
+];
 
 export default function ContactPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [selectedTopic, setSelectedTopic] = useState<string>("laravel");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submittedPayload, setSubmittedPayload] = useState<{
+    name: string;
+    email: string;
+    subject: string;
+    message: string;
+  } | null>(null);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [activeSpotId, setActiveSpotId] = useState("kediri");
+  const [recenterSignal, setRecenterSignal] = useState(0);
+  const [kediriTime, setKediriTime] = useState("--:--");
+
+  useEffect(() => {
+    const updateClock = () => {
+      try {
+        const formatted = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Jakarta",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(new Date());
+        setKediriTime(formatted);
+      } catch {
+        setKediriTime("WIB");
+      }
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const emailAddress = useMemo(() => {
+    const mailLink = SOCIAL_LINKS.find((s) => s.id === "mail")?.href || "";
+    return mailLink.replace(/^mailto:/i, "") || "teukuaryansyah@gmail.com";
+  }, []);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(emailAddress);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setCopiedEmail(false);
+    }
+  };
+
+  const handleSelectTopic = (topic: (typeof INQUIRY_TOPICS)[number]) => {
+    setSelectedTopic(topic.id);
+    setSubject(topic.subject);
+    if (errors.subject) setErrors((prev) => ({ ...prev, subject: "" }));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: { [key: string]: string } = {};
 
-    if (!name.trim()) newErrors.name = "Name is required";
+    if (!name.trim()) newErrors.name = "Nama wajib diisi";
     if (!email.trim()) {
-      newErrors.email = "Email is required";
+      newErrors.email = "Email wajib diisi";
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = "Invalid email address";
+      newErrors.email = "Format email tidak valid";
     }
-    if (!subject.trim()) newErrors.subject = "Subject is required";
-    if (!message.trim()) newErrors.message = "Message is required";
+    if (!subject.trim()) newErrors.subject = "Subjek wajib diisi";
+    if (!message.trim()) newErrors.message = "Pesan wajib diisi";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -49,321 +118,557 @@ export default function ContactPage() {
     setErrors({});
     setIsSubmitting(true);
 
-    // Simulate sending message
+    const payload = {
+      name: name.trim(),
+      email: email.trim(),
+      subject: subject.trim(),
+      message: message.trim(),
+    };
+
     setTimeout(() => {
       setIsSubmitting(false);
-      setSubmitSuccess(true);
+      setSubmittedPayload(payload);
       setName("");
       setEmail("");
       setSubject("");
       setMessage("");
-
-      // Clear success alert after 6 seconds
-      setTimeout(() => setSubmitSuccess(false), 6000);
-    }, 1800);
+    }, 900);
   };
 
-  const socials = [
-    {
-      id: "mail",
-      name: "Email Address",
-      handle: "teukuaryansyah@gmail.com",
-      href: "mailto:teukuaryansyah@gmail.com",
-      colorClass: "hover:text-red-500 hover:border-red-500/30 hover:bg-red-500/10 text-red-500 bg-red-500/5 dark:bg-red-500/10 border-red-500/10",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-          <rect width="20" height="16" x="2" y="4" rx="2" />
-          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-        </svg>
-      ),
-    },
-    {
-      id: "github",
-      name: "GitHub Profile",
-      handle: "@kazetama",
-      href: "https://github.com/kazetama",
-      colorClass: "hover:text-foreground hover:border-foreground/30 hover:bg-foreground/10 text-zinc-600 dark:text-zinc-400 bg-zinc-500/5 dark:bg-zinc-500/10 border-zinc-500/10",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-          <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-          <path d="M9 18c-4.51 2-5-2-7-2" />
-        </svg>
-      ),
-    },
-    {
-      id: "linkedin",
-      name: "LinkedIn Network",
-      handle: "Teuku Aryansyah Pratama",
-      href: "https://linkedin.com/in/teukuaryansyahpratama",
-      colorClass: "hover:text-blue-500 hover:border-blue-500/30 hover:bg-blue-500/10 text-blue-500 bg-blue-500/5 dark:bg-blue-500/10 border-blue-500/10",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-          <rect width="4" height="12" x="2" y="9" />
-          <circle cx="4" cy="4" r="2" />
-        </svg>
-      ),
-    },
-    {
-      id: "instagram",
-      name: "Instagram",
-      handle: "@kazeetama",
-      href: "https://instagram.com/kazeetama",
-      colorClass: "hover:text-pink-500 hover:border-pink-500/30 hover:bg-pink-500/10 text-pink-500 bg-pink-500/5 dark:bg-pink-500/10 border-pink-500/10",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-        </svg>
-      ),
-    },
-  ];
+  const mailtoHref = submittedPayload
+    ? `mailto:${emailAddress}?subject=${encodeURIComponent(
+        submittedPayload.subject
+      )}&body=${encodeURIComponent(
+        `Halo Teuku,\n\nNama: ${submittedPayload.name}\nEmail: ${submittedPayload.email}\n\n${submittedPayload.message}`
+      )}`
+    : `mailto:${emailAddress}`;
 
   return (
-    <div className="relative w-full min-h-screen md:h-screen md:min-h-0 pt-12 md:pt-8 pb-12 md:pb-6 px-6 md:px-12 flex flex-col items-center md:items-start md:overflow-hidden">
-      
-      {/* Dynamic Background Grid Pattern */}
-      <div
-        className="absolute inset-0 z-0 opacity-[0.04] dark:opacity-[0.02] pointer-events-none"
-        style={{
-          backgroundImage: "radial-gradient(circle at center, currentColor 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
-      
-      {/* Background Gradient Orbs */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[10%] left-[-5%] w-[45%] h-[45%] rounded-full bg-blue-500/10 blur-[130px] dark:bg-blue-500/8" />
-        <div className="absolute bottom-[10%] right-[-5%] w-[45%] h-[45%] rounded-full bg-teal-500/10 blur-[130px] dark:bg-teal-500/8" />
-      </div>
+    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
+      <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* ROW 1: TOP BENTO HEADER CLUSTER (8 + 4 Split matching Home, Projects & Dashboard) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full">
+          {/* Left Header Card (8 cols) */}
+          <Card className="lg:col-span-8 justify-between gap-6 p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className="h-6 px-2.5 rounded-full border-border bg-muted/50 font-mono text-[10px] font-semibold uppercase tracking-widest text-foreground"
+                >
+                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {PROFILE_INFO.status}
+                </Badge>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {"RESPONSE < 24H"}
+                </span>
+              </div>
 
-      {/* Main Content Container */}
-      <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000 mt-8 md:mt-0 md:flex-1 md:flex md:flex-col md:min-h-0">
-        
-        {/* Header Section */}
-        <div className="flex flex-col gap-3 md:gap-1.5 items-start mb-10 md:mb-4 shrink-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border shadow-sm backdrop-blur-md">
-            <span className="text-xs font-semibold text-foreground tracking-wide uppercase">Hubungi Saya</span>
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
-            Hubungi &amp; Kolaborasi
-          </h1>
-          <p className="text-[15px] md:text-sm text-muted-foreground leading-relaxed max-w-2xl text-pretty">
-            Ada ide projek, ajakan kerja sama, atau sekadar ingin menyapa? Kirimkan pesan atau hubungi saya langsung di media sosial.
-          </p>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                {"CONTACT // INQUIRY"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <h1 className="text-4xl sm:text-5xl xl:text-[54px] font-black tracking-tighter text-foreground leading-[0.98]">
+                  Let&apos;s build something together.
+                </h1>
+                {/* Playful yellow curved arrow */}
+                <svg
+                  viewBox="0 0 64 36"
+                  fill="none"
+                  className="hidden sm:block w-12 h-7 text-amber-400 mb-1 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 26C16 6 38 4 58 17"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M49 9L60 18L46 22"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed max-w-2xl">
+                Punya ide projek web Laravel, kebutuhan backend API, atau ajakan
+                kolaborasi? Pilih topik cepat di bawah atau kirimkan pesan
+                langsung.
+              </p>
+            </div>
+
+            {/* Interactive Topic Preset Bar */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/70">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
+                TOPIC:
+              </span>
+              {INQUIRY_TOPICS.map((topic) => {
+                const active = selectedTopic === topic.id;
+                return (
+                  <Button
+                    key={topic.id}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleSelectTopic(topic)}
+                    className={cn(
+                      "h-7 px-3 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider border transition-colors",
+                      active
+                        ? "bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background"
+                        : "border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted"
+                    )}
+                  >
+                    {topic.label}
+                  </Button>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Right Wireframe Local Time & Direct Copy Email Bento Card (4 cols) */}
+          <Card className="lg:col-span-4 relative overflow-hidden justify-between gap-5 p-6 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
+            <svg
+              viewBox="0 0 220 150"
+              className="pointer-events-none absolute -right-4 -bottom-4 w-52 h-36 text-foreground/15 dark:text-foreground/10"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="170" cy="125" r="32" stroke="currentColor" strokeWidth="1" />
+              <circle cx="170" cy="125" r="60" stroke="currentColor" strokeWidth="1" />
+              <circle cx="170" cy="125" r="90" stroke="currentColor" strokeWidth="1" />
+              <circle cx="170" cy="125" r="122" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="10" y2="20" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="60" y2="0" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="115" y2="0" stroke="currentColor" strokeWidth="1" />
+            </svg>
+
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-foreground">
+                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M8 1.5 A6.5 6.5 0 0 1 8 14.5 Z" fill="currentColor" />
+                </svg>
+                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+                  <path
+                    d="M8 1v14M1 8h14M3.05 3.05l9.9 9.9M12.95 3.05l-9.9 9.9"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                {"WIB // UTC+7"}
+              </span>
+            </div>
+
+            <div className="relative z-10 flex flex-col gap-1">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                KEDIRI LOCAL TIME
+              </span>
+              <span className="text-3xl sm:text-4xl font-black tracking-tighter text-foreground tabular-nums leading-none">
+                {kediriTime}
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground mt-1">
+                Kediri, East Java · Remote Ready
+              </span>
+            </div>
+
+            <div className="relative z-10 flex items-center gap-2 pt-1">
+              <Button
+                type="button"
+                onClick={handleCopyEmail}
+                className="flex-1 h-9 rounded-full border border-foreground/15 bg-gradient-to-r from-[#FFAE88] via-[#F794D1] to-[#63C5F4] text-zinc-950 font-bold text-xs tracking-tight hover:brightness-105 transition-all cursor-pointer"
+              >
+                <HugeiconsIcon
+                  icon={copiedEmail ? Tick02Icon : Copy01Icon}
+                  className="size-3.5"
+                />
+                <span>{copiedEmail ? "Email Copied!" : "Copy Email"}</span>
+              </Button>
+            </div>
+          </Card>
         </div>
 
-        {/* Two Column Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-6 w-full items-start md:flex-1 md:min-h-0">
-          
-          {/* Left Column: Glassmorphic Contact Form (7/12 width) */}
-          <div className="lg:col-span-7 w-full md:h-full md:flex md:flex-col md:min-h-0">
-            <div className="border border-border/80 bg-card/50 backdrop-blur-lg rounded-3xl p-6 md:p-6 shadow-xl relative overflow-hidden group md:h-full md:flex md:flex-col md:min-h-0">
-              
-              {/* Submission Success Screen Overlay */}
-              {submitSuccess && (
-                <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-30 flex flex-col items-center justify-center p-8 text-center animate-in fade-in zoom-in duration-300">
-                  <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center text-green-500 mb-6 animate-bounce">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">Pesan Berhasil Terkirim!</h3>
-                  <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
-                    Terima kasih telah menghubungi saya. Pesan Anda telah diterima dengan baik, dan saya akan membalasnya secepat mungkin melalui email yang Anda berikan.
-                  </p>
-                  <button 
-                    onClick={() => setSubmitSuccess(false)}
-                    className="mt-6 text-xs font-bold text-blue-500 hover:text-blue-400 border border-blue-500/25 hover:border-blue-500/50 bg-blue-500/5 px-4 py-2 rounded-xl transition-all duration-300"
+        {/* ROW 2: MAIN 12-COL CONTACT WORKSPACE (7 FORM + 5 MAP & SOCIALS) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full items-start">
+          {/* LEFT COLUMN: INTERACTIVE MESSAGE FORM BENTO CARD (7 cols) */}
+          <Card className="lg:col-span-7 relative overflow-hidden p-5 sm:p-7 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-5">
+            {/* Submission Receipt Overlay */}
+            {submittedPayload && (
+              <div className="absolute inset-0 z-20 bg-background/98 dark:bg-zinc-950/98 backdrop-blur-md p-6 sm:p-8 flex flex-col justify-between gap-6 animate-in fade-in zoom-in-95 duration-300">
+                <div className="flex items-center justify-between border-b border-border pb-4">
+                  <Badge
+                    variant="outline"
+                    className="h-6 px-3 rounded-full border-emerald-500/40 bg-emerald-500/10 font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400"
                   >
-                    Kirim Pesan Lain
-                  </button>
+                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                    {"DISPATCH // READY"}
+                  </Badge>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    RECEIPT #01
+                  </span>
                 </div>
-              )}
 
-              <h2 className="text-xl font-bold text-foreground mb-4 md:mb-3 flex items-center gap-2.5 shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-blue-500">
-                  <path d="m22 2-7 20-4-9-9-4Z" />
-                  <path d="M22 2 11 13" />
-                </svg>
-                Kirim Pesan Langsung
-              </h2>
-
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5 md:gap-3.5 md:flex-1 md:min-h-0">
-                
-                {/* Name & Email Field Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-3 shrink-0">
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="name" className="text-xs font-bold text-muted-foreground uppercase tracking-wider pl-1">
-                      Nama Lengkap
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        if (errors.name) setErrors(prev => ({ ...prev, name: "" }));
-                      }}
-                      placeholder="Masukkan nama Anda"
-                      className={`w-full bg-muted/30 dark:bg-zinc-900/30 border rounded-xl px-4 py-3 text-sm text-foreground outline-none transition-all duration-300 focus:bg-background/80 ${
-                        errors.name ? "border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-border/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                      }`}
-                    />
-                    {errors.name && <span className="text-[11px] text-red-500 font-medium pl-1">{errors.name}</span>}
+                <div className="flex flex-col gap-4 my-auto">
+                  <div className="size-12 rounded-2xl border border-border bg-gradient-to-r from-[#FFAE88] via-[#F794D1] to-[#63C5F4] text-zinc-950 flex items-center justify-center">
+                    <HugeiconsIcon icon={Tick02Icon} className="size-6" />
                   </div>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+                    Pesan Siap Dikirim!
+                  </h2>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-lg">
+                    Terima kasih,{" "}
+                    <strong className="text-foreground">
+                      {submittedPayload.name}
+                    </strong>
+                    . Ringkasan pesanmu sudah dibuat — klik{" "}
+                    <strong className="text-foreground">Buka Mail App</strong>{" "}
+                    untuk langsung mengirimkannya ke inbox saya, atau hubungi
+                    lewat kanal sosial di sebelah.
+                  </p>
 
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="email" className="text-xs font-bold text-muted-foreground uppercase tracking-wider pl-1">
-                      Alamat Email
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (errors.email) setErrors(prev => ({ ...prev, email: "" }));
-                      }}
-                      placeholder="nama@email.com"
-                      className={`w-full bg-muted/30 dark:bg-zinc-900/30 border rounded-xl px-4 py-3 text-sm text-foreground outline-none transition-all duration-300 focus:bg-background/80 ${
-                        errors.email ? "border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-border/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                      }`}
-                    />
-                    {errors.email && <span className="text-[11px] text-red-500 font-medium pl-1">{errors.email}</span>}
+                  <div className="p-4 rounded-2xl border border-border bg-muted/40 flex flex-col gap-1.5 font-mono text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">SUBJEK:</span>
+                      <span className="text-foreground font-bold truncate">
+                        {submittedPayload.subject}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">DARI:</span>
+                      <span className="text-foreground truncate">
+                        {submittedPayload.email}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Subject Field */}
-                <div className="flex flex-col gap-1.5 md:gap-1 shrink-0">
-                  <label htmlFor="subject" className="text-xs font-bold text-muted-foreground uppercase tracking-wider pl-1">
-                    Subjek Pesan
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
+                  <Button
+                    asChild
+                    className="h-10 px-6 rounded-full border border-foreground/15 bg-gradient-to-r from-[#FFAE88] via-[#F794D1] to-[#63C5F4] text-zinc-950 font-bold text-xs"
+                  >
+                    <a href={mailtoHref}>
+                      <span>Buka Mail App</span>
+                      <HugeiconsIcon
+                        icon={ArrowUpRight01Icon}
+                        className="size-4"
+                      />
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSubmittedPayload(null)}
+                    className="h-10 px-5 rounded-full border-border hover:bg-foreground hover:text-background font-mono text-xs uppercase cursor-pointer"
+                  >
+                    Tulis Pesan Lain
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Form Header */}
+            <div className="flex items-center justify-between border-b border-border/70 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {"01 // FORM"}
+                </span>
+                <h2 className="text-lg font-black tracking-tight text-foreground">
+                  Kirim Pesan Langsung
+                </h2>
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground hidden sm:inline">
+                {emailAddress}
+              </span>
+            </div>
+
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {/* Name & Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="contact-name"
+                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+                  >
+                    Nama Lengkap *
                   </label>
                   <input
+                    id="contact-name"
                     type="text"
-                    id="subject"
-                    value={subject}
+                    value={name}
                     onChange={(e) => {
-                      setSubject(e.target.value);
-                      if (errors.subject) setErrors(prev => ({ ...prev, subject: "" }));
+                      setName(e.target.value);
+                      if (errors.name)
+                        setErrors((prev) => ({ ...prev, name: "" }));
                     }}
-                    placeholder="Apa hal yang ingin didiskusikan?"
-                    className={`w-full bg-muted/30 dark:bg-zinc-900/30 border rounded-xl px-4 py-3 text-sm text-foreground outline-none transition-all duration-300 focus:bg-background/80 ${
-                      errors.subject ? "border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-border/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    }`}
+                    placeholder="Masukkan nama Anda"
+                    className={cn(
+                      "w-full h-11 px-4 rounded-xl border bg-muted/25 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:bg-background",
+                      errors.name
+                        ? "border-rose-500 focus:border-rose-500"
+                        : "border-border focus:border-foreground"
+                    )}
                   />
-                  {errors.subject && <span className="text-[11px] text-red-500 font-medium pl-1">{errors.subject}</span>}
+                  {errors.name && (
+                    <span className="font-mono text-[10px] text-rose-500">
+                      {errors.name}
+                    </span>
+                  )}
                 </div>
 
-                {/* Message Field */}
-                <div className="flex flex-col gap-1.5 md:gap-1 md:flex-1 md:min-h-0">
-                  <label htmlFor="message" className="text-xs font-bold text-muted-foreground uppercase tracking-wider pl-1">
-                    Pesan Detail
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="contact-email"
+                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+                  >
+                    Alamat Email *
                   </label>
-                  <textarea
-                    id="message"
-                    value={message}
+                  <input
+                    id="contact-email"
+                    type="email"
+                    value={email}
                     onChange={(e) => {
-                      setMessage(e.target.value);
-                      if (errors.message) setErrors(prev => ({ ...prev, message: "" }));
+                      setEmail(e.target.value);
+                      if (errors.email)
+                        setErrors((prev) => ({ ...prev, email: "" }));
                     }}
-                    placeholder="Tuliskan detail projek atau pesan Anda di sini..."
-                    className={`w-full bg-muted/30 dark:bg-zinc-900/30 border border-border/80 rounded-xl px-4 py-3 text-sm text-foreground outline-none transition-all duration-300 focus:bg-background/80 resize-none md:flex-1 md:min-h-[80px] ${
-                      errors.message ? "border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-border/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    }`}
+                    placeholder="nama@email.com"
+                    className={cn(
+                      "w-full h-11 px-4 rounded-xl border bg-muted/25 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:bg-background",
+                      errors.email
+                        ? "border-rose-500 focus:border-rose-500"
+                        : "border-border focus:border-foreground"
+                    )}
                   />
-                  {errors.message && <span className="text-[11px] text-red-500 font-medium pl-1">{errors.message}</span>}
+                  {errors.email && (
+                    <span className="font-mono text-[10px] text-rose-500">
+                      {errors.email}
+                    </span>
+                  )}
                 </div>
+              </div>
 
-                {/* Submit Button */}
-                <button
+              {/* Subject */}
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="contact-subject"
+                  className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+                >
+                  Subjek Pesan *
+                </label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  value={subject}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (errors.subject)
+                      setErrors((prev) => ({ ...prev, subject: "" }));
+                  }}
+                  placeholder="Apa hal yang ingin didiskusikan?"
+                  className={cn(
+                    "w-full h-11 px-4 rounded-xl border bg-muted/25 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:bg-background",
+                    errors.subject
+                      ? "border-rose-500 focus:border-rose-500"
+                      : "border-border focus:border-foreground"
+                  )}
+                />
+                {errors.subject && (
+                  <span className="font-mono text-[10px] text-rose-500">
+                    {errors.subject}
+                  </span>
+                )}
+              </div>
+
+              {/* Message */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="contact-message"
+                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+                  >
+                    Detail Pesan *
+                  </label>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {`${message.length}/500`}
+                  </span>
+                </div>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  maxLength={500}
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (errors.message)
+                      setErrors((prev) => ({ ...prev, message: "" }));
+                  }}
+                  placeholder="Ceritakan kebutuhan projek, timeline, atau pesan Anda..."
+                  className={cn(
+                    "w-full p-4 rounded-xl border bg-muted/25 text-sm text-foreground placeholder:text-muted-foreground outline-none resize-none transition-colors focus:bg-background",
+                    errors.message
+                      ? "border-rose-500 focus:border-rose-500"
+                      : "border-border focus:border-foreground"
+                  )}
+                />
+                {errors.message && (
+                  <span className="font-mono text-[10px] text-rose-500">
+                    {errors.message}
+                  </span>
+                )}
+              </div>
+
+              {/* Submit Row */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full mt-1 md:mt-0 py-3 md:py-3.5 px-6 rounded-xl bg-foreground hover:bg-foreground/90 text-background font-bold text-sm flex items-center justify-center gap-2 group transition-all duration-300 active:scale-[0.98] disabled:opacity-75 disabled:cursor-not-allowed shadow-md shrink-0"
+                  className="h-11 px-7 rounded-full border border-foreground/15 bg-gradient-to-r from-[#FFAE88] via-[#F794D1] to-[#63C5F4] text-zinc-950 font-bold text-sm tracking-tight hover:brightness-105 transition-all cursor-pointer"
                 >
                   {isSubmitting ? (
-                    <>
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-background" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
-                      Sedang Mengirim...
-                    </>
+                    <span>Memproses...</span>
                   ) : (
                     <>
-                      Kirim Pesan
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                        <line x1="22" y1="2" x2="11" y2="13" />
-                        <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                      </svg>
+                      <span>Kirim Pesan</span>
+                      <HugeiconsIcon icon={SentIcon} className="size-4" />
                     </>
                   )}
-                </button>
+                </Button>
 
-              </form>
-
-            </div>
-          </div>
-
-          {/* Right Column: Dynamic Leaflet Map & Details (5/12 width) */}
-          <div className="lg:col-span-5 flex flex-col gap-6 md:gap-4 w-full md:h-full md:min-h-0">
-            
-            {/* Location & Map Card */}
-            <div className="border border-border/80 bg-card/40 backdrop-blur-md rounded-3xl p-5 md:p-5 shadow-lg flex flex-col gap-4 md:gap-3.5 hover:border-zinc-500/50 transition-colors duration-300 md:flex-1 md:min-h-0">
-              <div className="flex flex-col gap-1 shrink-0">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-0.5">Negara &amp; Kota Asal</span>
-                <h3 className="text-base font-bold text-foreground flex items-center gap-1.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-blue-500">
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                  Kediri, Jawa Timur, Indonesia
-                </h3>
-              </div>
-
-              {/* Dynamic Map Component */}
-              <div className="w-full h-[300px] md:h-full md:flex-1 rounded-2xl overflow-hidden relative border border-border/60 md:min-h-0">
-                <ContactMap />
-              </div>
-            </div>
-
-            {/* Quick Contact & Socials Card Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full shrink-0">
-              {socials.map((social) => (
-                <a
-                  key={social.id}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`group border border-border bg-card hover:shadow-lg rounded-2xl p-4 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:border-zinc-500/50 ${social.colorClass}`}
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-11 px-5 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-xs uppercase tracking-wider"
                 >
-                  <div className="flex items-center justify-between w-full mb-3">
-                    <span className="text-[10px] font-extrabold text-muted-foreground uppercase tracking-widest">{social.name}</span>
-                    <span className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-muted-foreground group-hover:text-inherit">
-                        <line x1="7" y1="17" x2="17" y2="7" />
-                        <polyline points="7 7 17 7 17 17" />
-                      </svg>
+                  <a href={`mailto:${emailAddress}`}>
+                    <span>Direct Email</span>
+                    <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" />
+                  </a>
+                </Button>
+              </div>
+            </form>
+          </Card>
+
+          {/* RIGHT COLUMN: INTERACTIVE MAP & SOCIAL BENTO CARDS (5 cols) */}
+          <div className="lg:col-span-5 flex flex-col gap-2.5 min-w-0">
+            {/* Location Map Bento Card */}
+            <Card className="p-4 sm:p-5 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none gap-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+                <div className="flex items-center gap-2">
+                  <HugeiconsIcon
+                    icon={Location01Icon}
+                    className="size-4 text-foreground"
+                  />
+                  <div className="flex flex-col">
+                    <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                      {"02 // LOCATION"}
                     </span>
+                    <h3 className="text-sm font-extrabold tracking-tight text-foreground">
+                      Kediri, Jawa Timur
+                    </h3>
                   </div>
-                  
-                  <div className="flex items-center gap-3 mt-1">
-                    <div className="shrink-0">
-                      {social.icon}
-                    </div>
-                    <span className="text-[13px] font-bold text-foreground group-hover:text-inherit truncate pr-2">
-                      {social.handle}
-                    </span>
-                  </div>
-                </a>
-              ))}
+                </div>
+
+                {/* Interactive Spot Switcher & Recenter */}
+                <div className="flex items-center gap-1">
+                  {KEDIRI_SPOTS.map((spot) => {
+                    const active = activeSpotId === spot.id;
+                    return (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        onClick={() => setActiveSpotId(spot.id)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-full font-mono text-[9px] font-bold uppercase tracking-wider border transition-colors cursor-pointer",
+                          active
+                            ? "bg-foreground text-background border-foreground"
+                            : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {spot.id === "kediri" ? "City" : "Campus"}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setRecenterSignal((c) => c + 1)}
+                    aria-label="Recenter map"
+                    title="Recenter map"
+                    className="size-6 rounded-full border border-border bg-background hover:bg-foreground hover:text-background flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <HugeiconsIcon icon={RefreshIcon} className="size-3" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="w-full h-[280px] sm:h-[310px] rounded-2xl overflow-hidden">
+                <ContactMap
+                  activeSpotId={activeSpotId}
+                  recenterSignal={recenterSignal}
+                />
+              </div>
+            </Card>
+
+            {/* Social Channels 2x2 Bento Grid (Synced from SOCIAL_LINKS) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-2.5 w-full">
+              {SOCIAL_LINKS.map((social, idx) => {
+                const meta = SOCIAL_META[social.id] ?? {
+                  label: social.id,
+                  handle: social.href,
+                  Icon: MailIcon,
+                };
+                const IconComp = meta.Icon;
+
+                return (
+                  <a
+                    key={social.id}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block focus:outline-none"
+                  >
+                    <Card
+                      size="sm"
+                      className="h-full justify-between gap-3.5 p-4 rounded-2xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none transition-all duration-200 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] text-muted-foreground group-hover:text-background/70">
+                          {`0${idx + 1}`}
+                        </span>
+                        <HugeiconsIcon
+                          icon={ArrowUpRight01Icon}
+                          className="size-3.5 text-muted-foreground group-hover:text-background transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="size-8 rounded-full border border-border group-hover:border-background/25 flex items-center justify-center shrink-0">
+                          <IconComp className="size-4" />
+                        </span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-extrabold uppercase tracking-tight">
+                            {meta.label}
+                          </span>
+                          <span className="font-mono text-[10px] text-muted-foreground group-hover:text-background/75 truncate">
+                            {meta.handle}
+                          </span>
+                        </div>
+                      </div>
+                    </Card>
+                  </a>
+                );
+              })}
             </div>
-
           </div>
-
         </div>
-
       </div>
     </div>
   );

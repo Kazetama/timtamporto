@@ -15,11 +15,11 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "amvxxgtjhmrfcibzvvrz.supabase.co",
+        hostname: "i.scdn.co",
       },
       {
         protocol: "https",
-        hostname: "i.scdn.co",
+        hostname: "mosaic.scdn.co",
       },
     ],
   },

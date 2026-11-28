@@ -1,183 +1,240 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Image from "next/image";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { projects as fallbackProjects, type Project } from "@/lib/projects";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowUpRight01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ProjectCard } from "@/components/ProjectCard";
+import { projects } from "@/lib/projects";
+import { cn } from "@/lib/utils";
+
+type StatusFilter = "all" | "completed" | "in-progress";
 
 export default function ProjectsPage() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    async function loadProjects() {
-      try {
-        const db = createClient();
-        const { data, error } = await db
-          .from("projects")
-          .select("*")
-          .order("created_at", { ascending: false });
+  const completedCount = useMemo(
+    () => projects.filter((p) => p.status === "completed").length,
+    []
+  );
+  const inProgressCount = useMemo(
+    () => projects.filter((p) => p.status === "in-progress").length,
+    []
+  );
 
-        if (error) {
-          console.error("Error loading projects from Supabase:", error);
-          // Fallback to static projects on error
-          setProjects(fallbackProjects);
-        } else {
-          // Map database field names to layout props
-          const mapped = data.map((proj) => ({
-            slug: proj.slug,
-            title: proj.title,
-            description: proj.description,
-            longDescription: proj.long_description,
-            tags: proj.tags || [],
-            githubUrl: proj.github_url,
-            liveUrl: proj.live_url,
-            status: proj.status,
-            imageUrl: proj.image_url,
-            role: proj.role,
-            features: proj.features || [],
-            challenges: proj.challenges,
-            solutions: proj.solutions,
-          }));
-          setProjects(mapped);
-        }
-      } catch (err) {
-        console.error("System error loading projects:", err);
-        setProjects(fallbackProjects);
-      } finally {
-        setLoading(false);
-      }
-    }
+  const filteredProjects = useMemo(() => {
+    return projects.filter((project) => {
+      const matchesStatus =
+        statusFilter === "all" || project.status === statusFilter;
+      const query = searchQuery.trim().toLowerCase();
+      if (!query) return matchesStatus;
 
-    loadProjects();
-  }, []);
+      const matchesQuery =
+        project.title.toLowerCase().includes(query) ||
+        project.description.toLowerCase().includes(query) ||
+        project.tags.some((tag) => tag.toLowerCase().includes(query));
+
+      return matchesStatus && matchesQuery;
+    });
+  }, [statusFilter, searchQuery]);
+
+  const filterTabs: { id: StatusFilter; label: string; count: number }[] = [
+    { id: "all", label: "All", count: projects.length },
+    { id: "completed", label: "Completed", count: completedCount },
+    { id: "in-progress", label: "In Progress", count: inProgressCount },
+  ];
 
   return (
-    <div className="relative w-full min-h-screen pt-12 md:pt-24 pb-12 px-6 md:px-12 flex flex-col items-center md:items-start overflow-hidden">
-      
-      {/* Dynamic Background Pattern */}
-      <div
-        className="absolute inset-0 z-0 opacity-[0.05] dark:opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: "radial-gradient(circle at center, currentColor 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
-      
-      {/* Background Gradient Orbs */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-teal-500/10 blur-[120px]" />
-      </div>
+    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
+      <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* TOP BENTO HEADER CLUSTER (8 + 4 Split matching Home Hero) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full">
+          {/* Left Header & Filter Bento Card (8 cols) */}
+          <Card className="lg:col-span-8 justify-between gap-6 p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Badge
+                variant="outline"
+                className="h-6 px-2.5 rounded-full border-border bg-muted/50 font-mono text-[10px] font-semibold uppercase tracking-widest text-foreground"
+              >
+                <span className="size-1.5 rounded-full bg-foreground" />
+                PORTFOLIO // ARCHIVE
+              </Badge>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                {`${String(projects.length).padStart(2, "0")} INDEXED WORKS`}
+              </span>
+            </div>
 
-      {/* Content Container */}
-      <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000 mt-8 md:mt-12">
-        
-        {/* Header Section */}
-        <div className="flex flex-col gap-4 items-start mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border shadow-sm backdrop-blur-md">
-            <span className="text-xs font-semibold text-foreground tracking-wide uppercase">Portfolio</span>
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
-            My Projects
-          </h1>
-          <p className="text-[15px] md:text-lg text-muted-foreground leading-relaxed max-w-2xl text-pretty">
-            A curated list of my recent web applications, systems, and open-source contributions. 
-            I focus on performance, clean code, and premium user experience.
-          </p>
+            <div className="flex flex-col gap-3">
+              <h1 className="text-4xl sm:text-5xl xl:text-[54px] font-black tracking-tighter text-foreground leading-[0.98]">
+                Selected Works &amp; Systems.
+              </h1>
+              <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed max-w-2xl">
+                A curated collection of web applications, backend architectures,
+                and infrastructure setups engineered for speed, clarity, and
+                real-world reliability.
+              </p>
+            </div>
+
+            {/* Filter Tabs + Search Input */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-border/70">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {filterTabs.map((tab) => {
+                  const isActive = statusFilter === tab.id;
+                  return (
+                    <Button
+                      key={tab.id}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setStatusFilter(tab.id)}
+                      className={cn(
+                        "h-8 px-3.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider border transition-colors",
+                        isActive
+                          ? "bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background"
+                          : "border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted"
+                      )}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={cn(
+                          "ml-1 text-[9px]",
+                          isActive ? "opacity-75" : "opacity-60"
+                        )}
+                      >
+                        ({tab.count})
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+
+              <div className="relative w-full lg:w-64">
+                <HugeiconsIcon
+                  icon={Search01Icon}
+                  className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search title or stack..."
+                  aria-label="Search projects"
+                  className="w-full h-8 pl-8 pr-3 rounded-full border border-border bg-muted/30 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/60 transition-colors"
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Right Wireframe Summary Bento Card (4 cols) */}
+          <Card className="lg:col-span-4 relative overflow-hidden justify-between gap-6 p-6 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
+            {/* Radial Perspective Wireframe SVG */}
+            <svg
+              viewBox="0 0 220 150"
+              className="pointer-events-none absolute -right-4 -bottom-4 w-56 h-40 text-foreground/15 dark:text-foreground/10"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="170" cy="125" r="32" stroke="currentColor" strokeWidth="1" />
+              <circle cx="170" cy="125" r="60" stroke="currentColor" strokeWidth="1" />
+              <circle cx="170" cy="125" r="90" stroke="currentColor" strokeWidth="1" />
+              <circle cx="170" cy="125" r="122" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="10" y2="20" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="60" y2="0" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="115" y2="0" stroke="currentColor" strokeWidth="1" />
+              <line x1="170" y1="125" x2="0" y2="80" stroke="currentColor" strokeWidth="1" />
+            </svg>
+
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-foreground">
+                <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true">
+                  <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  <path d="M10 2 A8 8 0 0 1 10 18 Z" fill="currentColor" />
+                </svg>
+                <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true">
+                  <path
+                    d="M10 1v18M1 10h18M3.6 3.6l12.8 12.8M16.4 3.6L3.6 16.4"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                SYS // STATS
+              </span>
+            </div>
+
+            <div className="relative z-10 flex items-end justify-between gap-4">
+              <div className="flex flex-col">
+                <span className="text-5xl font-black tracking-tighter text-foreground leading-none">
+                  {String(filteredProjects.length).padStart(2, "0")}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-2">
+                  VISIBLE PROJECTS
+                </span>
+              </div>
+
+              <div className="flex flex-col items-end font-mono text-[10px] text-muted-foreground gap-1">
+                <span>{`${completedCount} COMPLETED`}</span>
+                <span>{`${inProgressCount} IN PROGRESS`}</span>
+              </div>
+            </div>
+
+            <div className="relative z-10 flex items-center gap-2 pt-2">
+              <Button
+                asChild
+                className="flex-1 h-9 rounded-full border border-foreground/15 bg-gradient-to-r from-[#FFAE88] via-[#F794D1] to-[#63C5F4] text-zinc-950 font-bold text-xs tracking-tight hover:brightness-105 transition-all"
+              >
+                <Link href="/contact">
+                  <span>Start a project</span>
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" />
+                </Link>
+              </Button>
+            </div>
+          </Card>
         </div>
 
-        {/* Projects Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="border border-border/60 bg-card/50 rounded-2xl overflow-hidden h-[380px] flex flex-col justify-between p-6 animate-pulse">
-                <div className="w-full h-40 bg-muted rounded-xl mb-4" />
-                <div className="h-6 bg-muted rounded w-2/3 mb-2" />
-                <div className="h-4 bg-muted rounded w-full mb-1" />
-                <div className="h-4 bg-muted rounded w-5/6 mb-4" />
-                <div className="h-10 bg-muted rounded-xl w-full" />
-              </div>
-            ))}
-          </div>
+        {/* PROJECTS BENTO GRID */}
+        {filteredProjects.length === 0 ? (
+          <Card className="p-12 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none flex flex-col items-center justify-center text-center gap-3">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              EMPTY // 00
+            </span>
+            <h2 className="text-lg font-extrabold tracking-tight text-foreground">
+              No projects match your current filter.
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setStatusFilter("all");
+                setSearchQuery("");
+              }}
+              className="mt-1 rounded-full border-border hover:bg-foreground hover:text-background font-mono text-xs uppercase"
+            >
+              Reset Filter
+            </Button>
+          </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-            {projects.map((project, idx) => (
-              <div 
-                key={idx}
-                className="group relative border border-border bg-card hover:border-zinc-500 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-sm animate-in fade-in duration-500"
-              >
-                {/* Project Card Image Header */}
-                <div className="relative w-full h-48 overflow-hidden bg-muted border-b border-border/60 shrink-0">
-                  <Image 
-                    src={project.imageUrl}
-                    alt={project.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  
-                  {/* Status Badge */}
-                  <div className="absolute top-4 right-4">
-                    <span className={`text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full border bg-black/60 backdrop-blur-md ${
-                      project.status === "completed" 
-                        ? "text-green-400 border-green-500/30" 
-                        : project.status === "in-progress" 
-                        ? "text-yellow-400 border-yellow-500/30" 
-                        : "text-zinc-400 border-zinc-500/30"
-                    }`}>
-                      {project.status === "in-progress" ? "In Progress" : project.status}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card Content */}
-                <div className="p-6 flex-1 flex flex-col justify-between gap-6">
-                  <div className="flex flex-col gap-3">
-                    <h3 className="text-lg font-bold text-card-foreground group-hover:text-blue-400 transition-colors line-clamp-1">
-                      {project.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                      {project.description}
-                    </p>
-                  </div>
-
-                  {/* Tags & Action Links */}
-                  <div className="flex flex-col gap-4">
-                    {/* Tech Tags */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.tags.slice(0, 3).map((tag: string) => (
-                        <span 
-                          key={tag} 
-                          className="text-[10px] font-medium text-muted-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/40"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                      {project.tags.length > 3 && (
-                        <span className="text-[10px] font-medium text-muted-foreground/60 px-2 py-0.5">
-                          +{project.tags.length - 3}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Navigate to Details Page Link */}
-                    <Link 
-                      href={`/projects/${project.slug}`}
-                      className="w-full mt-2 py-2.5 px-4 rounded-xl border border-border hover:border-blue-500/40 hover:bg-blue-500/5 text-xs font-bold text-foreground flex items-center justify-center gap-2 group/btn transition-all duration-300 active:scale-[0.98] cursor-pointer"
-                    >
-                      Lanjut Desain
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 transition-transform group-hover/btn:translate-x-1">
-                        <line x1="5" y1="12" x2="19" y2="12" />
-                        <polyline points="12 5 19 12 12 19" />
-                      </svg>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 w-full">
+            {filteredProjects.map((project) => {
+              const originalIndex = projects.findIndex(
+                (p) => p.slug === project.slug
+              );
+              return (
+                <ProjectCard
+                  key={project.slug}
+                  project={project}
+                  index={originalIndex >= 0 ? originalIndex : 0}
+                  imageHeightClass="h-48"
+                />
+              );
+            })}
           </div>
         )}
       </div>

@@ -6,7 +6,7 @@ export const PROFILE_INFO: ProfileInfo = {
   username: "@kazeetama",
   avatarUrl: "https://github.com/kazetama.png",
   status: "Available for Work",
-  description: "Passionate about web development and enjoy creating creative and innovative solutions using modern technologies such as Next.js, React, TypeScript, Laravel, and Supabase. Constantly pushing boundaries and committed to continuously improving my workflow and expertise to build outstanding digital experiences."
+  description: "Passionate about web development and enjoy creating reliable, well-structured digital solutions using modern technologies such as Laravel, PHP, PostgreSQL, Tailwind CSS, and Docker. Constantly pushing boundaries and committed to continuously improving my workflow and engineering craft."
 };
 
 export const ROLES = ["Full-Stack Web Developer", "Cloud Engineer", "DevOps"];
@@ -42,7 +42,7 @@ export const EXPERIENCES: Experience[] = [
   {
     role: "Ketua Umum",
     organization: "Biro TI Universitas Dian Nuswantoro Kediri",
-    period: "2025 - Sekarang",
+    period: "2025 - 2026",
     description: "Memimpin divisi teknologi informasi kemahasiswaan dalam merancang, membangun, dan mengelola aplikasi portal akademik serta sistem informasi internal.",
     points: [
       "Mengoordinasikan tim developer dan desainer untuk proyek perangkat lunak kampus.",
@@ -56,7 +56,7 @@ export const EXPERIENCES: Experience[] = [
     period: "2024 - 2025",
     description: "Membangun website kustom responsif, sistem manajemen inventaris, dan landing page performansi tinggi untuk bisnis lokal.",
     points: [
-      "Menggunakan Next.js dan Tailwind CSS untuk performansi visual web modern yang optimal.",
+      "Menggunakan Laravel dan Tailwind CSS untuk membangun sistem web modern yang cepat dan terstruktur.",
       "Mengintegrasikan sistem autentikasi, database real-time, dan penyimpanan cloud menggunakan Supabase.",
       "Meningkatkan kecepatan loading web klien rata-rata sebesar 40%."
     ]
@@ -156,3 +156,28 @@ export const PROJECTS: Project[] = [
 ];
 
 export const DISCORD_ID = "1306237830229393428";
+
+export interface MapSpot {
+  id: string;
+  label: string;
+  subtitle: string;
+  coords: [number, number];
+  zoom: number;
+}
+
+export const KEDIRI_SPOTS: MapSpot[] = [
+  {
+    id: "kediri",
+    label: "Kediri Base",
+    subtitle: "Creative Space & Dev Hub · Open to remote collaboration.",
+    coords: [-7.8171, 112.0114],
+    zoom: 12,
+  },
+  {
+    id: "udinus",
+    label: "UDINUS Kediri",
+    subtitle: "Biro Teknik Informatika · Universitas Dian Nuswantoro.",
+    coords: [-7.8165, 112.0289],
+    zoom: 14,
+  },
+];

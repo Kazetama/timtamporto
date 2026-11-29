@@ -8,6 +8,7 @@ export interface Project {
   liveUrl?: string;
   status: "completed" | "in-progress" | "archived";
   imageUrl: string;
+  images?: string[];
   role: string;
   features: string[];
   challenges: string;

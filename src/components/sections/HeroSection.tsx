@@ -18,7 +18,11 @@ const CORE_STACK = [
   { code: "DK", label: "Docker", tone: "bg-amber-400 text-zinc-950" },
 ];
 
-export function HeroSection() {
+export function HeroSection({
+  projectCount = PROJECTS.length,
+}: {
+  projectCount?: number;
+}) {
   const [currentRoleIndex, setCurrentRoleIndex] = useState(0);
   const [currentText, setCurrentText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -310,7 +314,7 @@ export function HeroSection() {
             <div className="relative z-10 flex items-start justify-between">
               <div className="flex flex-col">
                 <span className="text-4xl sm:text-5xl font-black tracking-tighter text-foreground leading-none">
-                  0{PROJECTS.length}+
+                  {`${String(projectCount).padStart(2, "0")}+`}
                 </span>
                 <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-1.5">
                   SHIPPED PROJECTS

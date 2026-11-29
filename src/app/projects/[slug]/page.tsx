@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -11,13 +10,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { projects } from "@/lib/projects";
+import { ProjectGallery } from "@/components/ProjectGallery";
+import { getAllProjects, getProjectBySlug } from "@/lib/projects-db";
 
-export function generateStaticParams() {
-  return projects.map((project) => ({
-    slug: project.slug,
-  }));
-}
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -25,14 +21,23 @@ interface PageProps {
 
 export default async function ProjectDetailsPage({ params }: PageProps) {
   const { slug } = await params;
-  const projectIndex = projects.findIndex((p) => p.slug === slug);
-  const project = projectIndex >= 0 ? projects[projectIndex] : null;
+  const [project, allProjects] = await Promise.all([
+    getProjectBySlug(slug),
+    getAllProjects(),
+  ]);
 
   if (!project) {
     notFound();
   }
 
-  const nextProject = projects[(projectIndex + 1) % projects.length];
+  const projectIndex = Math.max(
+    0,
+    allProjects.findIndex((p) => p.slug === slug)
+  );
+  const nextProject =
+    allProjects.length > 1
+      ? allProjects[(projectIndex + 1) % allProjects.length]
+      : null;
   const caseNumber = String(projectIndex + 1).padStart(2, "0");
 
   return (
@@ -150,44 +155,17 @@ export default async function ProjectDetailsPage({ params }: PageProps) {
             </div>
           </Card>
 
-          {/* Right Showcase Image Bento Tile */}
-          <Card className="lg:col-span-5 justify-between gap-3 p-4 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none group">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5 text-foreground">
-                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
-                  <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M8 1.5 A6.5 6.5 0 0 1 8 14.5 Z" fill="currentColor" />
-                </svg>
-                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
-                  <path
-                    d="M8 1v14M1 8h14M3.05 3.05l9.9 9.9M12.95 3.05l-9.9 9.9"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                VISUAL // PREVIEW
-              </span>
-            </div>
-
-            <div className="relative w-full min-h-[220px] sm:min-h-[260px] flex-1 rounded-2xl overflow-hidden border border-border/80 bg-muted">
-              <Image
-                src={project.imageUrl}
-                alt={project.title}
-                fill
-                sizes="(max-width: 1024px) 100vw, 45vw"
-                priority
-                className="object-cover grayscale-[20%] contrast-110 transition-all duration-500 group-hover:grayscale-0 group-hover:scale-105"
-              />
-            </div>
-
-            <div className="flex items-center justify-between px-1 font-mono text-[10px] text-muted-foreground">
-              <span className="truncate">{project.slug}</span>
-              <span>FIG. {caseNumber}</span>
-            </div>
-          </Card>
+          {/* Right Showcase Image Gallery Bento Tile */}
+          <ProjectGallery
+            title={project.title}
+            slug={project.slug}
+            caseNumber={caseNumber}
+            images={
+              project.images && project.images.length > 0
+                ? project.images
+                : [project.imageUrl]
+            }
+          />
         </div>
 
         {/* MAIN CONTENT & STICKY SIDEBAR DOSSIER (8 + 4 Split) */}

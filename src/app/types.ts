@@ -18,5 +18,7 @@ export interface ProfileInfo {
   username: string;
   avatarUrl: string;
   status: string;
+  currentRole: string;
+  currentAffiliation: string;
   description: string;
 }

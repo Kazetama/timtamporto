@@ -8,9 +8,19 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/ProjectCard";
 import { PROJECTS } from "@/constants/portfolio";
+import type { Project } from "@/app/projects/types";
 
-export function ProjectsSection() {
-  const featured = PROJECTS.slice(0, 3);
+interface ProjectsSectionProps {
+  projects?: Project[];
+  totalCount?: number;
+}
+
+export function ProjectsSection({
+  projects,
+  totalCount,
+}: ProjectsSectionProps) {
+  const featured = projects ?? PROJECTS.slice(0, 3);
+  const count = totalCount ?? PROJECTS.length;
 
   return (
     <section className="flex flex-col gap-2.5 w-full">
@@ -21,7 +31,7 @@ export function ProjectsSection() {
       >
         <div className="flex items-center gap-3">
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-border bg-muted/60 text-foreground">
-            02 // WORKS
+            {"02 // WORKS"}
           </span>
           <h2 className="text-lg sm:text-xl font-black tracking-tight text-foreground">
             Featured Projects
@@ -35,7 +45,7 @@ export function ProjectsSection() {
           className="h-8 px-4 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-[11px] font-bold uppercase tracking-wider transition-colors"
         >
           <Link href="/projects">
-            <span>View All ({PROJECTS.length})</span>
+            <span>{`View All (${count})`}</span>
             <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" />
           </Link>
         </Button>

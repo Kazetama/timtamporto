@@ -23,7 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { EXPERIENCES, PROFILE_INFO, SOCIAL_LINKS } from "@/constants/portfolio";
+import { PROFILE_INFO, SOCIAL_LINKS } from "@/constants/portfolio";
 import { cn } from "@/lib/utils";
 
 export const NAV_ITEMS = [
@@ -40,7 +40,6 @@ interface SidebarContentProps {
 
 export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
   const pathname = usePathname();
-  const primaryRole = EXPERIENCES[0];
   const githubLink =
     SOCIAL_LINKS.find((item) => item.id === "github")?.href ||
     "https://github.com/kazetama";
@@ -301,10 +300,10 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
 
           <div className="relative z-10 flex flex-col">
             <span className="text-sm font-extrabold tracking-tight text-foreground">
-              {primaryRole?.role ?? "Full-Stack Developer"}
+              {PROFILE_INFO.currentRole}
             </span>
             <span className="text-[11px] text-muted-foreground leading-snug line-clamp-1">
-              {primaryRole?.organization ?? "UDINUS Kediri"}
+              {PROFILE_INFO.currentAffiliation}
             </span>
           </div>
         </Card>
@@ -319,7 +318,13 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
         <Separator className="bg-border/60" />
         <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
           <span>KEDIRI, ID</span>
-          <span>SYS.READY</span>
+          <Link
+            href="/admin"
+            onClick={onNavigate}
+            className="text-foreground font-bold hover:underline underline-offset-4"
+          >
+            {"ADMIN ↗"}
+          </Link>
         </div>
       </Card>
     </div>

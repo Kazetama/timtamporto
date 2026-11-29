@@ -53,6 +53,10 @@ export function ProjectCard({
             src={project.imageUrl}
             alt={project.title}
             fill
+            unoptimized={
+              project.imageUrl.startsWith("/api/images/") ||
+              project.imageUrl.startsWith("http")
+            }
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
             className="object-cover grayscale-[35%] contrast-110 transition-all duration-500 group-hover:grayscale-0 group-hover:scale-105"
           />

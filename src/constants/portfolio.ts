@@ -6,6 +6,8 @@ export const PROFILE_INFO: ProfileInfo = {
   username: "@kazeetama",
   avatarUrl: "https://github.com/kazetama.png",
   status: "Available for Work",
+  currentRole: "Informatics Student",
+  currentAffiliation: "Teknik Informatika · UDINUS Kediri",
   description: "Passionate about web development and enjoy creating reliable, well-structured digital solutions using modern technologies such as Laravel, PHP, PostgreSQL, Tailwind CSS, and Docker. Constantly pushing boundaries and committed to continuously improving my workflow and engineering craft."
 };
 

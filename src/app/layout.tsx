@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { TrakteerButton } from "@/components/TrakteerButton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const figtree = Figtree({subsets:['latin'],variable:'--font-sans'});
@@ -94,6 +95,7 @@ export default function RootLayout({
             <main className="flex-1 min-w-0 overflow-x-clip ml-0 md:ml-[280px] pb-28 md:pb-0 bg-background min-h-screen">
               {children}
             </main>
+            <TrakteerButton />
           </TooltipProvider>
         </ThemeProvider>
       </body>

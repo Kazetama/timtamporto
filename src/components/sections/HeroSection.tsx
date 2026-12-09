@@ -85,11 +85,11 @@ export function HeroSection({
           <div className="flex flex-col gap-4 my-2">
             <div className="relative flex flex-wrap items-end gap-3">
               <h1 className="text-4xl sm:text-6xl xl:text-[64px] font-black tracking-tighter text-foreground leading-[0.95]">
-                Build
+                Wujudkan ide,
                 <br />
-                beyond
+                melampaui
                 <br />
-                limits.
+                batas.
               </h1>
 
               {/* Playful yellow curved arrow pointing right toward visual tile */}
@@ -194,12 +194,12 @@ export function HeroSection({
             aria-hidden="true"
             className="pointer-events-none select-none absolute right-3 top-14 bottom-12 z-10 flex flex-col justify-between items-end font-black text-2xl sm:text-3xl leading-none tracking-tighter text-foreground/85"
           >
-            <span className="rotate-6">F</span>
-            <span className="-rotate-12 mr-3">u</span>
-            <span className="rotate-12">l</span>
-            <span className="-rotate-6 mr-2">l</span>
-            <span className="rotate-12 text-foreground/40">s</span>
-            <span className="-rotate-12 mr-1 text-foreground/40">t</span>
+            <span className="rotate-6">P</span>
+            <span className="-rotate-12 mr-3">r</span>
+            <span className="rotate-12">a</span>
+            <span className="-rotate-6 mr-2">t</span>
+            <span className="rotate-12 text-foreground/40">a</span>
+            <span className="-rotate-12 mr-1 text-foreground/40">m</span>
             <span className="rotate-6 text-foreground/40">a</span>
           </div>
 

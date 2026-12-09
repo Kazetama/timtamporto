@@ -28,7 +28,7 @@ export const SOCIAL_LINKS: SocialLink[] = [
   },
   {
     id: "linkedin",
-    href: "https://linkedin.com/in/kazetama",
+    href: "https://www.linkedin.com/in/teuku-aryansyah-pratama",
     icon: "linkedin",
     hover: "hover:text-blue-500 hover:border-blue-500/30 hover:bg-blue-500/10"
   },
@@ -45,11 +45,11 @@ export const EXPERIENCES: Experience[] = [
     role: "Ketua Umum",
     organization: "Biro TI Universitas Dian Nuswantoro Kediri",
     period: "2025 - 2026",
-    description: "Memimpin divisi teknologi informasi kemahasiswaan dalam merancang, membangun, dan mengelola aplikasi portal akademik serta sistem informasi internal.",
+    description: "Memimpin dan mengawasi berjalannya organisasi yang terbagi dalam dua divisi utama: Ritek (Riset Teknologi) dan Publika (Publikasi dan Komunikasi).",
     points: [
-      "Mengoordinasikan tim developer dan desainer untuk proyek perangkat lunak kampus.",
-      "Menerapkan standar clean code dan code review dalam siklus pengembangan tim.",
-      "Mengarsiteki sistem basis data terpusat menggunakan PostgreSQL."
+      "Memantau perkembangan serta memperhatikan kebutuhan dan dinamika kerja di divisi Ritek maupun Publika.",
+      "Mendorong budaya diskusi yang interaktif agar setiap anggota bebas menyampaikan ide dan berinovasi.",
+      "Bertanggung jawab penuh atas setiap keputusan, evaluasi, serta penanganan kendala atau kesalahan dalam organisasi."
     ]
   },
   {

@@ -1,5 +1,5 @@
 import { ProfileInfo, SocialLink, Experience } from "@/app/types";
-import { Project } from "@/app/projects/types";
+import { Project } from "@/types/project";
 
 export const PROFILE_INFO: ProfileInfo = {
   name: "Teuku Aryansyah Pratama",
@@ -80,6 +80,8 @@ export const PROJECTS: Project[] = [
   {
     slug: "timtam-porto-v2",
     title: "Timtam Porto v2.0",
+    category: "personal",
+    context: "Personal Brand & Portfolio",
     description: "A dark-themed personal portfolio designed for speed, responsiveness, and premium aesthetics. Focuses on minimal design and smooth micro-interactions.",
     longDescription: "Timtam Porto v2.0 adalah sebuah portofolio digital pribadi berestetika premium yang dirancang khusus untuk meminimalkan beban rendering browser, mengoptimalkan skor LCP (Largest Contentful Paint), dan memberikan interaksi mikro yang sangat halus. Proyek ini mengintegrasikan router modern Next.js 16 (Turbopack) untuk efisiensi kompilasi maksimal.",
     tags: ["Next.js", "Tailwind CSS", "TypeScript", "React"],
@@ -100,6 +102,8 @@ export const PROJECTS: Project[] = [
   {
     slug: "biro-ti-udinus-kediri-portal",
     title: "Biro TI UDINUS Kediri Portal",
+    category: "work",
+    context: "Biro TI · UDINUS Kediri",
     description: "The official academic portal and information hub for the IT Bureau of Dian Nuswantoro University (UDINUS) Kediri. Integrates academic management features.",
     longDescription: "Portal Akademik Biro TI Universitas Dian Nuswantoro (UDINUS) Kediri adalah platform internal terintegrasi untuk dosen, mahasiswa, dan staf administrasi. Sistem ini mengotomatisasi manajemen jadwal kuliah, pelaporan nilai, serta distribusi pengumuman secara real-time.",
     tags: ["Laravel", "PostgreSQL", "Tailwind CSS", "Alpine.js"],
@@ -120,6 +124,8 @@ export const PROJECTS: Project[] = [
   {
     slug: "supachat",
     title: "SupaChat",
+    category: "personal",
+    context: "Independent Full-Stack Build",
     description: "A secure, real-time chat application with group channels, direct messages, online presence tracking, and dynamic media sharing.",
     longDescription: "SupaChat adalah aplikasi perpesanan real-time instan dengan enkripsi end-to-end yang tangguh. Dirancang dengan React dan Supabase untuk sinkronisasi pesan instan tanpa penundaan (low-latency), menjamin pengalaman mengobrol yang mulus layaknya aplikasi pesan komersial.",
     tags: ["React", "Supabase", "TypeScript", "Tailwind CSS"],
@@ -139,6 +145,8 @@ export const PROJECTS: Project[] = [
   {
     slug: "devops-pipelines-infrastructure",
     title: "DevOps Pipelines & Infrastructure",
+    category: "personal",
+    context: "Cloud & CI/CD Lab",
     description: "Production-ready automated CI/CD pipelines, container orchestration, and server monitoring templates optimized for cloud environments.",
     longDescription: "Automasi infrastruktur berskala besar yang mengintegrasikan pipeline CI/CD modern dengan Docker, AWS, dan GitHub Actions. Solusi ini mengurangi waktu deployment dari 30 menit menjadi kurang dari 2 menit dengan jaminan uptime 99.9%.",
     tags: ["Docker", "GitHub Actions", "AWS", "Nginx", "Linux"],

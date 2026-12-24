@@ -14,10 +14,11 @@ import {
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AccountLogoutButton } from "@/components/AccountLogoutButton";
 import { ProjectEditor } from "@/components/admin/ProjectEditor";
 import type { ManagedProject } from "@/lib/projects-db";
 import type { AuthUser } from "@/lib/auth";
+import { PROJECT_CATEGORIES } from "@/types/project";
+import { cn } from "@/lib/utils";
 
 interface AdminWorkspaceProps {
   initialProjects: ManagedProject[];
@@ -49,6 +50,8 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
         p.title.toLowerCase().includes(q) ||
         p.slug.toLowerCase().includes(q) ||
         p.role.toLowerCase().includes(q) ||
+        (p.context || "").toLowerCase().includes(q) ||
+        PROJECT_CATEGORIES[p.category].label.toLowerCase().includes(q) ||
         p.tags.some((t) => t.toLowerCase().includes(q))
     );
   }, [projects, searchQuery]);
@@ -102,8 +105,7 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
   };
 
   return (
-    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
-      <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* TOP HEADER BENTO CLUSTER (8 + 4 Split) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full">
           <Card className="lg:col-span-8 justify-between gap-6 p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
@@ -157,16 +159,6 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
                   <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" />
                 </Link>
               </Button>
-
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 px-4 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-[11px] uppercase tracking-wider"
-              >
-                <Link href="/account">Account</Link>
-              </Button>
-
-              <AccountLogoutButton />
             </div>
           </Card>
 
@@ -278,7 +270,7 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
                 {filteredProjects.map((proj, idx) => (
                   <div
                     key={proj.slug}
-                    className="p-3.5 sm:p-4 rounded-2xl border border-border/80 bg-muted/20 hover:border-foreground/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="p-3.5 sm:p-4 rounded-2xl border border-border/80 bg-muted/20 hover:border-foreground/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                   >
                     {/* Thumbnail + Details */}
                     <div className="flex items-center gap-3.5 min-w-0">
@@ -303,6 +295,15 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
                           </h3>
                           <Badge
                             variant="outline"
+                            className={cn(
+                              "h-5 px-2 rounded-full font-mono text-[9px] font-bold uppercase",
+                              PROJECT_CATEGORIES[proj.category].badgeClass
+                            )}
+                          >
+                            {PROJECT_CATEGORIES[proj.category].shortLabel}
+                          </Badge>
+                          <Badge
+                            variant="outline"
                             className="h-5 px-2 rounded-full border-border bg-background font-mono text-[9px] uppercase"
                           >
                             {proj.status}
@@ -317,6 +318,14 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
 
                         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-muted-foreground">
                           <span className="truncate">{proj.role}</span>
+                          {proj.context && (
+                            <>
+                              <span>•</span>
+                              <span className="truncate text-foreground/80">
+                                {proj.context}
+                              </span>
+                            </>
+                          )}
                           <span>•</span>
                           <span className="truncate">{`/projects/${proj.slug}`}</span>
                         </div>
@@ -412,7 +421,6 @@ export function AdminWorkspace({ initialProjects, user }: AdminWorkspaceProps) {
             )}
           </Card>
         )}
-      </div>
     </div>
   );
 }

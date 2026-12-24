@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 type AuthMode = "login" | "register";
@@ -121,8 +122,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
-      <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 px-3 sm:px-5 py-4 sm:py-8 flex items-center">
+      <div className="w-full max-w-5xl mx-auto flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* ROW 1: HEADER BENTO CLUSTER (8 + 4 Split) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full">
           {/* Left Header Card */}
@@ -140,9 +141,12 @@ export default function LoginPage() {
                 </Link>
               </Button>
 
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                {"AUTH // TURSO LIBSQL"}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hidden sm:inline">
+                  {"AUTH // TURSO LIBSQL"}
+                </span>
+                <ThemeToggle compact />
+              </div>
             </div>
 
             <div className="flex flex-col gap-3">

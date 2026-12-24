@@ -5,7 +5,8 @@ import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Project } from "@/app/projects/types";
+import { PROJECT_CATEGORIES, type Project } from "@/types/project";
+import { cn } from "@/lib/utils";
 
 interface ProjectCardProps {
   project: Project;
@@ -19,29 +20,42 @@ export function ProjectCard({
   imageHeightClass = "h-44",
 }: ProjectCardProps) {
   const formattedIndex = String(index + 1).padStart(2, "0");
+  const categoryMeta = PROJECT_CATEGORIES[project.category];
 
   return (
     <Card className="group overflow-hidden justify-between gap-0 p-0 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none transition-colors hover:border-foreground/50">
       {/* Top Card Metadata Strip */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/70">
-        <span className="font-mono text-[10px] font-bold text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border/70">
+        <span className="font-mono text-[10px] font-bold text-muted-foreground shrink-0">
           {`PRJ // ${formattedIndex}`}
         </span>
-        <Badge
-          variant="outline"
-          className="h-5 px-2 rounded-full border-border bg-muted/50 font-mono text-[9px] uppercase tracking-wider text-foreground"
-        >
-          <span
-            className={`size-1.5 rounded-full ${
-              project.status === "completed"
-                ? "bg-emerald-500"
-                : project.status === "in-progress"
-                ? "bg-amber-400"
-                : "bg-zinc-400"
-            }`}
-          />
-          {project.status === "in-progress" ? "WIP" : project.status}
-        </Badge>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Badge
+            variant="outline"
+            className={cn(
+              "h-5 px-2 rounded-full font-mono text-[9px] font-bold uppercase tracking-wider",
+              categoryMeta.badgeClass
+            )}
+          >
+            <span className={`size-1.5 rounded-full ${categoryMeta.dotClass}`} />
+            {categoryMeta.shortLabel}
+          </Badge>
+          <Badge
+            variant="outline"
+            className="h-5 px-2 rounded-full border-border bg-muted/50 font-mono text-[9px] uppercase tracking-wider text-foreground"
+          >
+            <span
+              className={`size-1.5 rounded-full ${
+                project.status === "completed"
+                  ? "bg-emerald-500"
+                  : project.status === "in-progress"
+                  ? "bg-amber-400"
+                  : "bg-zinc-400"
+              }`}
+            />
+            {project.status === "in-progress" ? "WIP" : project.status}
+          </Badge>
+        </div>
       </div>
 
       {/* Framed Image Tile */}
@@ -66,10 +80,15 @@ export function ProjectCard({
       {/* Body & Footer */}
       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
             <h3 className="text-base font-extrabold tracking-tight text-foreground line-clamp-1">
               {project.title}
             </h3>
+            {project.context && (
+              <span className="font-mono text-[10px] text-muted-foreground line-clamp-1">
+                {project.context}
+              </span>
+            )}
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
             {project.description}

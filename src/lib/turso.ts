@@ -1,5 +1,5 @@
 import { createClient, type Client } from "@libsql/client";
-import { PROJECTS } from "@/constants/portfolio";
+import { EXPERIENCES, PROJECTS } from "@/constants/portfolio";
 
 let cachedClient: Client | null = null;
 let schemaInitPromise: Promise<void> | null = null;
@@ -54,6 +54,8 @@ export async function ensureAuthSchema(): Promise<void> {
             title TEXT NOT NULL,
             description TEXT NOT NULL,
             long_description TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'personal',
+            context TEXT NOT NULL DEFAULT '',
             tags TEXT NOT NULL DEFAULT '[]',
             github_url TEXT,
             live_url TEXT,
@@ -77,6 +79,40 @@ export async function ensureAuthSchema(): Promise<void> {
             size_bytes INTEGER NOT NULL,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
           )`,
+          `CREATE TABLE IF NOT EXISTS experiences (
+            id TEXT PRIMARY KEY,
+            role TEXT NOT NULL,
+            organization TEXT NOT NULL,
+            period TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            points TEXT NOT NULL DEFAULT '[]',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+          )`,
+          `CREATE TABLE IF NOT EXISTS messages (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            message TEXT NOT NULL,
+            topic TEXT NOT NULL DEFAULT '',
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+          )`,
+          `CREATE TABLE IF NOT EXISTS cv_documents (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            filename TEXT NOT NULL,
+            mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+            data_base64 TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            download_count INTEGER NOT NULL DEFAULT 0,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+          )`,
           `CREATE TABLE IF NOT EXISTS app_settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -85,18 +121,31 @@ export async function ensureAuthSchema(): Promise<void> {
           `CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash)`,
           `CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)`,
           `CREATE INDEX IF NOT EXISTS idx_projects_sort ON projects(sort_order, created_at)`,
+          `CREATE INDEX IF NOT EXISTS idx_experiences_sort ON experiences(sort_order, created_at)`,
+          `CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(is_read, created_at DESC)`,
+          `CREATE INDEX IF NOT EXISTS idx_cv_active ON cv_documents(is_active, created_at DESC)`,
         ],
         "write"
       );
 
-      // Migrate existing projects table if 'images' column does not exist yet
+      // Migrate existing projects table if newer columns do not exist yet
       const tableInfo = await db.execute(`PRAGMA table_info(projects)`);
-      const hasImagesCol = tableInfo.rows.some(
-        (col) => String(col.name) === "images"
+      const existingCols = new Set(
+        tableInfo.rows.map((col) => String(col.name))
       );
-      if (!hasImagesCol) {
+      if (!existingCols.has("images")) {
         await db.execute(
           `ALTER TABLE projects ADD COLUMN images TEXT NOT NULL DEFAULT '[]'`
+        );
+      }
+      if (!existingCols.has("category")) {
+        await db.execute(
+          `ALTER TABLE projects ADD COLUMN category TEXT NOT NULL DEFAULT 'personal'`
+        );
+      }
+      if (!existingCols.has("context")) {
+        await db.execute(
+          `ALTER TABLE projects ADD COLUMN context TEXT NOT NULL DEFAULT ''`
         );
       }
 
@@ -122,17 +171,19 @@ export async function ensureAuthSchema(): Promise<void> {
             await db.execute({
               sql: `
                 INSERT OR IGNORE INTO projects (
-                  slug, title, description, long_description, tags,
+                  slug, title, description, long_description, category, context, tags,
                   github_url, live_url, status, image_url, images, role,
                   features, challenges, solutions, sort_order, is_featured,
                   created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               `,
               args: [
                 p.slug,
                 p.title,
                 p.description,
                 p.longDescription,
+                p.category ?? "personal",
+                p.context ?? "",
                 JSON.stringify(p.tags ?? []),
                 p.githubUrl ?? null,
                 p.liveUrl ?? null,
@@ -154,6 +205,50 @@ export async function ensureAuthSchema(): Promise<void> {
 
         await db.execute({
           sql: `INSERT OR IGNORE INTO app_settings (key, value) VALUES ('projects_seeded', '1')`,
+          args: [],
+        });
+      }
+
+      // Seed initial default experiences once if never seeded yet
+      const expSeedFlag = await db.execute({
+        sql: `SELECT value FROM app_settings WHERE key = 'experiences_seeded' LIMIT 1`,
+        args: [],
+      });
+
+      if (expSeedFlag.rows.length === 0) {
+        const expCountRes = await db.execute(
+          `SELECT COUNT(*) AS total FROM experiences`
+        );
+        const existingExpCount = Number(expCountRes.rows[0]?.total ?? 0);
+
+        if (existingExpCount === 0) {
+          const now = new Date().toISOString();
+          for (let i = 0; i < EXPERIENCES.length; i++) {
+            const exp = EXPERIENCES[i];
+            await db.execute({
+              sql: `
+                INSERT OR IGNORE INTO experiences (
+                  id, role, organization, period, description, points,
+                  sort_order, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+              `,
+              args: [
+                `seed-exp-${i + 1}`,
+                exp.role,
+                exp.organization,
+                exp.period,
+                exp.description ?? "",
+                JSON.stringify(exp.points ?? []),
+                i + 1,
+                now,
+                now,
+              ],
+            });
+          }
+        }
+
+        await db.execute({
+          sql: `INSERT OR IGNORE INTO app_settings (key, value) VALUES ('experiences_seeded', '1')`,
           args: [],
         });
       }

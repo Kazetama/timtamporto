@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/ProjectCard";
 import { PROJECTS } from "@/constants/portfolio";
-import type { Project } from "@/app/projects/types";
+import type { Project } from "@/types/project";
 
 interface ProjectsSectionProps {
   projects?: Project[];

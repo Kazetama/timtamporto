@@ -12,6 +12,17 @@ interface RawGithubRepo {
   updated_at: string;
 }
 
+interface JogruberContributionDay {
+  date: string;
+  count: number;
+  level: number;
+}
+
+interface JogruberContributionsResponse {
+  total?: Record<string, number>;
+  contributions?: JogruberContributionDay[];
+}
+
 interface DenoContributionDay {
   contributionCount: number;
   contributionLevel: string;
@@ -23,6 +34,27 @@ interface DenoGithubContributions {
   contributions: DenoContributionDay[][];
 }
 
+interface ContributionEntry {
+  date: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 const LANGUAGE_COLORS: Record<string, string> = {
   TypeScript: "bg-[#3178c6]",
   JavaScript: "bg-[#f1e05a]",
@@ -31,11 +63,125 @@ const LANGUAGE_COLORS: Record<string, string> = {
   Blade: "bg-[#f7523f]",
   HTML: "bg-[#e34c26]",
   CSS: "bg-[#563d7c]",
+  SCSS: "bg-[#c6538c]",
   Go: "bg-[#00ADD8]",
   Rust: "bg-[#dea584]",
   Shell: "bg-[#89e051]",
   Dockerfile: "bg-[#384d54]",
+  Java: "bg-[#b07219]",
+  Kotlin: "bg-[#A97BFF]",
+  Dart: "bg-[#00B4AB]",
+  Vue: "bg-[#41b883]",
+  "C++": "bg-[#f34b7d]",
+  C: "bg-[#555555]",
+  "Jupyter Notebook": "bg-[#DA5B0B]",
 };
+
+function formatIsoDateLabel(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  const year = Number(parts[0]);
+  const monthIdx = Number(parts[1]) - 1;
+  const day = Number(parts[2]);
+  if (
+    !Number.isFinite(year) ||
+    !Number.isFinite(day) ||
+    monthIdx < 0 ||
+    monthIdx > 11
+  ) {
+    return isoDate;
+  }
+  return `${MONTHS[monthIdx]} ${day}, ${year}`;
+}
+
+function clampLevel(raw: number): 0 | 1 | 2 | 3 | 4 {
+  if (raw <= 0) return 0;
+  if (raw === 1) return 1;
+  if (raw === 2) return 2;
+  if (raw === 3) return 3;
+  return 4;
+}
+
+async function fetchContributions(): Promise<{
+  contributions: ContributionEntry[];
+  totalContributions: number;
+}> {
+  // Primary: jogruber GitHub Contributions API (v4)
+  try {
+    const res = await fetch(
+      `https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`,
+      {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+
+    if (res.ok) {
+      const json = (await res.json()) as JogruberContributionsResponse;
+      if (Array.isArray(json.contributions) && json.contributions.length > 0) {
+        const contributions: ContributionEntry[] = json.contributions.map(
+          (day) => ({
+            date: formatIsoDateLabel(day.date),
+            count: Number(day.count) || 0,
+            level: clampLevel(Number(day.level) || 0),
+          })
+        );
+
+        const totalContributions =
+          typeof json.total?.lastYear === "number"
+            ? json.total.lastYear
+            : contributions.reduce((sum, d) => sum + d.count, 0);
+
+        return { contributions, totalContributions };
+      }
+    }
+  } catch (err) {
+    console.warn("Primary contributions API (jogruber) failed:", err);
+  }
+
+  // Secondary fallback: deno.dev GitHub Contributions API
+  try {
+    const res = await fetch(
+      `https://github-contributions-api.deno.dev/${GITHUB_USERNAME}.json`,
+      {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+
+    if (res.ok) {
+      const contribJson = (await res.json()) as DenoGithubContributions;
+      if (contribJson?.contributions) {
+        const contributions: ContributionEntry[] = contribJson.contributions
+          .flat()
+          .map((day) => {
+            let level: 0 | 1 | 2 | 3 | 4 = 0;
+            if (day.contributionLevel === "FIRST_QUARTILE") level = 1;
+            else if (day.contributionLevel === "SECOND_QUARTILE") level = 2;
+            else if (day.contributionLevel === "THIRD_QUARTILE") level = 3;
+            else if (day.contributionLevel === "FOURTH_QUARTILE") level = 4;
+
+            return {
+              date: formatIsoDateLabel(day.date),
+              count: day.contributionCount,
+              level,
+            };
+          });
+
+        return {
+          contributions,
+          totalContributions:
+            contribJson.totalContributions ||
+            contributions.reduce((sum, d) => sum + d.count, 0),
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("Fallback contributions API (deno.dev) failed:", err);
+  }
+
+  return { contributions: [], totalContributions: 0 };
+}
 
 export async function GET() {
   const headers: HeadersInit = {
@@ -48,31 +194,38 @@ export async function GET() {
   }
 
   try {
-    const [userRes, reposRes, contribRes] = await Promise.all([
+    const [userResult, reposResult, contribResult] = await Promise.allSettled([
       fetch(`https://api.github.com/users/${GITHUB_USERNAME}`, {
         headers,
         next: { revalidate: 300 },
+        signal: AbortSignal.timeout(8000),
       }),
       fetch(
         `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated`,
         {
           headers,
           next: { revalidate: 300 },
+          signal: AbortSignal.timeout(8000),
         }
       ),
-      fetch(`https://github-contributions-api.deno.dev/${GITHUB_USERNAME}.json`, {
-        next: { revalidate: 300 },
-      }),
+      fetchContributions(),
     ]);
 
-    const user = userRes.ok ? await userRes.json() : null;
-    const rawRepos: RawGithubRepo[] = reposRes.ok ? await reposRes.json() : [];
+    const user =
+      userResult.status === "fulfilled" && userResult.value.ok
+        ? await userResult.value.json()
+        : null;
+
+    const rawRepos: RawGithubRepo[] =
+      reposResult.status === "fulfilled" && reposResult.value.ok
+        ? await reposResult.value.json()
+        : [];
 
     const ownRepos = Array.isArray(rawRepos)
       ? rawRepos.filter((r) => !r.fork)
       : [];
 
-    const topRepos = [...ownRepos]
+    const sortedRepos = [...ownRepos]
       .sort((a, b) => {
         if (b.stargazers_count !== a.stargazers_count) {
           return b.stargazers_count - a.stargazers_count;
@@ -81,7 +234,6 @@ export async function GET() {
           new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
         );
       })
-      .slice(0, 6)
       .map((r) => ({
         name: r.name,
         language: r.language,
@@ -106,7 +258,7 @@ export async function GET() {
 
     const languages = Array.from(langCounts.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
+      .slice(0, 6)
       .map(([name, count]) => ({
         name,
         count,
@@ -115,54 +267,20 @@ export async function GET() {
         color: LANGUAGE_COLORS[name] || "bg-zinc-500",
       }));
 
-    let contributions: { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[] = [];
-    let totalContributions = 0;
+    const { contributions, totalContributions } =
+      contribResult.status === "fulfilled"
+        ? contribResult.value
+        : { contributions: [], totalContributions: 0 };
 
-    if (contribRes.ok) {
-      const contribJson = (await contribRes.json()) as DenoGithubContributions;
-      if (contribJson?.contributions) {
-        const months = [
-          "Jan",
-          "Feb",
-          "Mar",
-          "Apr",
-          "May",
-          "Jun",
-          "Jul",
-          "Aug",
-          "Sep",
-          "Oct",
-          "Nov",
-          "Dec",
-        ];
-
-        contributions = contribJson.contributions.flat().map((day) => {
-          let level: 0 | 1 | 2 | 3 | 4 = 0;
-          if (day.contributionLevel === "FIRST_QUARTILE") level = 1;
-          else if (day.contributionLevel === "SECOND_QUARTILE") level = 2;
-          else if (day.contributionLevel === "THIRD_QUARTILE") level = 3;
-          else if (day.contributionLevel === "FOURTH_QUARTILE") level = 4;
-
-          const dateObj = new Date(day.date);
-          const dateStr = `${months[dateObj.getMonth()]} ${dateObj.getDate()}, ${dateObj.getFullYear()}`;
-
-          return {
-            date: dateStr,
-            count: day.contributionCount,
-            level,
-          };
-        });
-        totalContributions = contribJson.totalContributions || 0;
-      }
-    }
-
-    const isLive = Boolean(user || topRepos.length > 0 || contributions.length > 0);
+    const isLive = Boolean(
+      user || sortedRepos.length > 0 || contributions.length > 0
+    );
 
     return NextResponse.json({
       source: isLive ? "live" : "fallback",
       fetchedAt: new Date().toISOString(),
       user,
-      repos: topRepos,
+      repos: sortedRepos,
       languages,
       contributions,
       totalContributions,

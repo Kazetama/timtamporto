@@ -15,6 +15,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { ManagedProject } from "@/lib/projects-db";
+import {
+  PROJECT_CATEGORIES,
+  PROJECT_CATEGORY_ORDER,
+  type ProjectCategory,
+} from "@/types/project";
 import { cn } from "@/lib/utils";
 
 const PRESET_IMAGES = [
@@ -112,6 +117,10 @@ export function ProjectEditor({
 
   const [title, setTitle] = useState(project?.title || "");
   const [slug, setSlug] = useState(project?.slug || "");
+  const [category, setCategory] = useState<ProjectCategory>(
+    project?.category || "work"
+  );
+  const [context, setContext] = useState(project?.context || "");
   const [role, setRole] = useState(project?.role || "");
   const [status, setStatus] = useState<"completed" | "in-progress" | "archived">(
     project?.status || "completed"
@@ -302,6 +311,8 @@ export function ProjectEditor({
         body: JSON.stringify({
           title: title.trim(),
           slug: cleanSlug,
+          category,
+          context: context.trim(),
           role: role.trim(),
           status,
           imageUrl: activeCover,
@@ -585,6 +596,56 @@ export function ProjectEditor({
               onChange={(e) => setSlug(slugify(e.target.value))}
               placeholder="sistem-akademik-laravel"
               className="w-full h-11 px-4 rounded-xl border border-border bg-muted/25 font-mono text-sm text-foreground outline-none focus:bg-background focus:border-foreground disabled:opacity-60"
+            />
+          </div>
+        </div>
+
+        {/* 2.5 Category & Optional Context */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="prj-category"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+            >
+              Kategori Project *
+            </label>
+            <select
+              id="prj-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as ProjectCategory)}
+              className="w-full h-11 px-3.5 rounded-xl border border-border bg-muted/25 text-sm text-foreground outline-none focus:bg-background focus:border-foreground"
+            >
+              {PROJECT_CATEGORY_ORDER.map((catId) => {
+                const cat = PROJECT_CATEGORIES[catId];
+                return (
+                  <option key={cat.id} value={cat.id}>
+                    {`${cat.label} — ${cat.description}`}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="prj-context"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+            >
+              Context / Sumber (Opsional)
+            </label>
+            <input
+              id="prj-context"
+              type="text"
+              value={context}
+              onChange={(e) => setContext(e.target.value)}
+              placeholder={
+                category === "academic"
+                  ? "Contoh: Mata Kuliah Pemrograman Web · Sem 4"
+                  : category === "work"
+                  ? "Contoh: Klien UMKM Kediri / Magang PT XYZ"
+                  : "Contoh: Open Source / Side Project"
+              }
+              className="w-full h-11 px-4 rounded-xl border border-border bg-muted/25 text-sm text-foreground outline-none focus:bg-background focus:border-foreground"
             />
           </div>
         </div>

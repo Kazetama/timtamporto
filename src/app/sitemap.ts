@@ -1,10 +1,11 @@
 import { MetadataRoute } from "next";
 import { getAllProjects } from "@/lib/projects-db";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://segera-di-deploy.vercel.app";
+  const baseUrl = getSiteUrl();
   const projects = await getAllProjects();
 
   const staticRoutes: MetadataRoute.Sitemap = [

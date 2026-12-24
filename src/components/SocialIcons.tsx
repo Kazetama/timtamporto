@@ -86,7 +86,7 @@ export const SOCIAL_META: Record<
   },
   linkedin: {
     label: "LinkedIn",
-    handle: "/in/kazetama",
+    handle: "/in/teuku-aryansyah-pratama",
     Icon: LinkedinIcon,
   },
   instagram: {

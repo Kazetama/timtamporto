@@ -12,6 +12,7 @@ import {
   ArrowUpRight01Icon,
   GithubIcon,
   Cancel01Icon,
+  Download04Icon,
 } from "@hugeicons/core-free-icons";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/tooltip";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PROFILE_INFO, SOCIAL_LINKS } from "@/constants/portfolio";
+import type { CvDocumentMeta } from "@/lib/cv-db";
 import { cn } from "@/lib/utils";
 
 export const NAV_ITEMS = [
@@ -34,11 +36,16 @@ export const NAV_ITEMS = [
 ];
 
 interface SidebarContentProps {
+  activeCv?: CvDocumentMeta | null;
   onNavigate?: () => void;
   onClose?: () => void;
 }
 
-export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
+export function SidebarContent({
+  activeCv = null,
+  onNavigate,
+  onClose,
+}: SidebarContentProps) {
   const pathname = usePathname();
   const githubLink =
     SOCIAL_LINKS.find((item) => item.id === "github")?.href ||
@@ -199,6 +206,29 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             <TooltipContent side="right">GitHub @kazetama</TooltipContent>
           </Tooltip>
         </div>
+
+        {activeCv && (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="w-full h-8 rounded-full border-border bg-muted/40 hover:bg-foreground hover:text-background font-mono text-[10px] font-bold uppercase tracking-wider justify-between px-3 transition-colors"
+          >
+            <a
+              href="/api/cv?download=1"
+              title={`${activeCv.title} (${activeCv.filename})`}
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <HugeiconsIcon
+                  icon={Download04Icon}
+                  className="size-3.5 shrink-0"
+                />
+                <span className="truncate">Download CV</span>
+              </span>
+              <span className="text-[9px] opacity-65 shrink-0">PDF</span>
+            </a>
+          </Button>
+        )}
       </Card>
 
       {/* 2. Navigation Index Bento Cell */}

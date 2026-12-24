@@ -67,17 +67,19 @@ export async function POST(request: Request) {
     await db.execute({
       sql: `
         INSERT INTO projects (
-          slug, title, description, long_description, tags,
+          slug, title, description, long_description, category, context, tags,
           github_url, live_url, status, image_url, images, role,
           features, challenges, solutions, sort_order, is_featured,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       args: [
         payload.slug,
         payload.title,
         payload.description,
         payload.longDescription,
+        payload.category,
+        payload.context,
         JSON.stringify(payload.tags),
         payload.githubUrl,
         payload.liveUrl,

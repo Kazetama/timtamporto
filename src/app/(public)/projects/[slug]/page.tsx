@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -11,12 +12,52 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ProjectGallery } from "@/components/ProjectGallery";
+import { PROJECT_CATEGORIES } from "@/types/project";
 import { getAllProjects, getProjectBySlug } from "@/lib/projects-db";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const project = await getProjectBySlug(slug);
+
+  if (!project) {
+    return {
+      title: "Project Not Found",
+    };
+  }
+
+  const categoryLabel = PROJECT_CATEGORIES[project.category].label;
+  const coverImage = project.imageUrl || "/images/profile.webp";
+
+  return {
+    title: project.title,
+    description: project.description,
+    openGraph: {
+      title: `${project.title} — ${categoryLabel}`,
+      description: project.description,
+      type: "article",
+      images: [
+        {
+          url: coverImage,
+          alt: project.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${project.title} — ${categoryLabel}`,
+      description: project.description,
+      images: [coverImage],
+    },
+  };
 }
 
 export default async function ProjectDetailsPage({ params }: PageProps) {
@@ -39,6 +80,7 @@ export default async function ProjectDetailsPage({ params }: PageProps) {
       ? allProjects[(projectIndex + 1) % allProjects.length]
       : null;
   const caseNumber = String(projectIndex + 1).padStart(2, "0");
+  const categoryMeta = PROJECT_CATEGORIES[project.category];
 
   return (
     <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
@@ -60,10 +102,20 @@ export default async function ProjectDetailsPage({ params }: PageProps) {
             </Link>
           </Button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
               {`CASE STUDY // ${caseNumber}`}
             </span>
+            <Badge
+              variant="outline"
+              className={cn(
+                "h-5 px-2.5 rounded-full font-mono text-[9px] font-bold uppercase tracking-wider",
+                categoryMeta.badgeClass
+              )}
+            >
+              <span className={`size-1.5 rounded-full ${categoryMeta.dotClass}`} />
+              {categoryMeta.label}
+            </Badge>
             <Badge
               variant="outline"
               className="h-5 px-2.5 rounded-full border-border bg-muted/50 font-mono text-[9px] uppercase tracking-wider text-foreground"
@@ -87,9 +139,21 @@ export default async function ProjectDetailsPage({ params }: PageProps) {
           {/* Left Hero Title & Actions Tile */}
           <Card className="lg:col-span-7 justify-between gap-6 p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
             <div className="flex flex-col gap-3">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                {`ROLE // ${project.role}`}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {`ROLE // ${project.role}`}
+                </span>
+                {project.context && (
+                  <>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      ·
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-foreground/80">
+                      {project.context}
+                    </span>
+                  </>
+                )}
+              </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tighter text-foreground leading-[1.02]">
                 {project.title}
               </h1>
@@ -284,6 +348,31 @@ export default async function ProjectDetailsPage({ params }: PageProps) {
               </div>
 
               <div className="flex flex-col gap-3.5 text-xs">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Category
+                  </span>
+                  <span className="text-sm font-bold text-foreground">
+                    {categoryMeta.label}
+                  </span>
+                </div>
+
+                {project.context && (
+                  <>
+                    <Separator className="bg-border/60" />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        Context
+                      </span>
+                      <span className="text-sm font-bold text-foreground">
+                        {project.context}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                <Separator className="bg-border/60" />
+
                 <div className="flex flex-col gap-0.5">
                   <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                     Role

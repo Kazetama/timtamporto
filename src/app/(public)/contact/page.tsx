@@ -41,9 +41,12 @@ export default function ContactPage() {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
   const [selectedTopic, setSelectedTopic] = useState<string>("laravel");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submittedPayload, setSubmittedPayload] = useState<{
+    id?: string;
     name: string;
     email: string;
     subject: string;
@@ -97,8 +100,9 @@ export default function ContactPage() {
     if (errors.subject) setErrors((prev) => ({ ...prev, subject: "" }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
     const newErrors: { [key: string]: string } = {};
 
     if (!name.trim()) newErrors.name = "Nama wajib diisi";
@@ -108,7 +112,11 @@ export default function ContactPage() {
       newErrors.email = "Format email tidak valid";
     }
     if (!subject.trim()) newErrors.subject = "Subjek wajib diisi";
-    if (!message.trim()) newErrors.message = "Pesan wajib diisi";
+    if (!message.trim()) {
+      newErrors.message = "Pesan wajib diisi";
+    } else if (message.trim().length < 5) {
+      newErrors.message = "Pesan minimal 5 karakter";
+    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -123,16 +131,51 @@ export default function ContactPage() {
       email: email.trim(),
       subject: subject.trim(),
       message: message.trim(),
+      topic:
+        INQUIRY_TOPICS.find((t) => t.id === selectedTopic)?.label ||
+        selectedTopic,
+      website,
     };
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setSubmittedPayload(payload);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        id?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        setSubmitError(
+          data.error || "Gagal menyimpan pesan. Silakan coba lagi."
+        );
+        return;
+      }
+
+      setSubmittedPayload({
+        id: data.id,
+        name: payload.name,
+        email: payload.email,
+        subject: payload.subject,
+        message: payload.message,
+      });
       setName("");
       setEmail("");
       setSubject("");
       setMessage("");
-    }, 900);
+      setWebsite("");
+    } catch {
+      setSubmitError(
+        "Tidak dapat terhubung ke server. Coba lagi atau pakai Direct Email."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const mailtoHref = submittedPayload
@@ -309,10 +352,12 @@ export default function ContactPage() {
                     className="h-6 px-3 rounded-full border-emerald-500/40 bg-emerald-500/10 font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400"
                   >
                     <span className="size-1.5 rounded-full bg-emerald-500" />
-                    {"DISPATCH // READY"}
+                    {"INBOX // SAVED"}
                   </Badge>
                   <span className="font-mono text-[10px] text-muted-foreground">
-                    RECEIPT #01
+                    {submittedPayload.id
+                      ? `REF #${submittedPayload.id.slice(0, 8).toUpperCase()}`
+                      : "RECEIPT #01"}
                   </span>
                 </div>
 
@@ -321,17 +366,20 @@ export default function ContactPage() {
                     <HugeiconsIcon icon={Tick02Icon} className="size-6" />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
-                    Pesan Siap Dikirim!
+                    Pesan Berhasil Terkirim!
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-lg">
                     Terima kasih,{" "}
                     <strong className="text-foreground">
                       {submittedPayload.name}
                     </strong>
-                    . Ringkasan pesanmu sudah dibuat — klik{" "}
-                    <strong className="text-foreground">Buka Mail App</strong>{" "}
-                    untuk langsung mengirimkannya ke inbox saya, atau hubungi
-                    lewat kanal sosial di sebelah.
+                    . Pesanmu sudah masuk ke inbox saya dan akan segera saya
+                    balas ke{" "}
+                    <strong className="text-foreground">
+                      {submittedPayload.email}
+                    </strong>
+                    . Kamu juga bisa kirim salinan lewat aplikasi email jika
+                    mau.
                   </p>
 
                   <div className="p-4 rounded-2xl border border-border bg-muted/40 flex flex-col gap-1.5 font-mono text-xs">
@@ -391,6 +439,24 @@ export default function ContactPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {submitError && (
+                <div className="p-3.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400">
+                  {submitError}
+                </div>
+              )}
+
+              {/* Hidden Honeypot Anti-Spam Field */}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                aria-hidden="true"
+                className="hidden"
+              />
+
               {/* Name & Email */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1.5">

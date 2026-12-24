@@ -8,44 +8,65 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ProjectCard } from "@/components/ProjectCard";
-import type { Project } from "@/app/projects/types";
+import {
+  PROJECT_CATEGORIES,
+  PROJECT_CATEGORY_ORDER,
+  type Project,
+  type ProjectCategory,
+} from "@/types/project";
 import { cn } from "@/lib/utils";
 
-type StatusFilter = "all" | "completed" | "in-progress";
+type CategoryFilter = "all" | ProjectCategory;
 
 export function ProjectsCatalog({ projects }: { projects: Project[] }) {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const completedCount = useMemo(
-    () => projects.filter((p) => p.status === "completed").length,
-    [projects]
-  );
-  const inProgressCount = useMemo(
-    () => projects.filter((p) => p.status === "in-progress").length,
-    [projects]
-  );
+  const categoryCounts = useMemo(() => {
+    const counts: Record<ProjectCategory, number> = {
+      work: 0,
+      academic: 0,
+      personal: 0,
+    };
+    for (const p of projects) {
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    }
+    return counts;
+  }, [projects]);
 
   const filteredProjects = useMemo(() => {
     return projects.filter((project) => {
-      const matchesStatus =
-        statusFilter === "all" || project.status === statusFilter;
+      const matchesCategory =
+        categoryFilter === "all" || project.category === categoryFilter;
       const query = searchQuery.trim().toLowerCase();
-      if (!query) return matchesStatus;
+      if (!query) return matchesCategory;
 
       const matchesQuery =
         project.title.toLowerCase().includes(query) ||
         project.description.toLowerCase().includes(query) ||
+        (project.context || "").toLowerCase().includes(query) ||
+        PROJECT_CATEGORIES[project.category].label
+          .toLowerCase()
+          .includes(query) ||
         project.tags.some((tag) => tag.toLowerCase().includes(query));
 
-      return matchesStatus && matchesQuery;
+      return matchesCategory && matchesQuery;
     });
-  }, [projects, statusFilter, searchQuery]);
+  }, [projects, categoryFilter, searchQuery]);
 
-  const filterTabs: { id: StatusFilter; label: string; count: number }[] = [
+  const filterTabs: {
+    id: CategoryFilter;
+    label: string;
+    count: number;
+    dotClass?: string;
+  }[] = [
     { id: "all", label: "All", count: projects.length },
-    { id: "completed", label: "Completed", count: completedCount },
-    { id: "in-progress", label: "In Progress", count: inProgressCount },
+    ...PROJECT_CATEGORY_ORDER.map((catId) => ({
+      id: catId,
+      label: PROJECT_CATEGORIES[catId].label,
+      count: categoryCounts[catId],
+      dotClass: PROJECT_CATEGORIES[catId].dotClass,
+    })),
   ];
 
   return (
@@ -83,21 +104,29 @@ export function ProjectsCatalog({ projects }: { projects: Project[] }) {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-border/70">
               <div className="flex flex-wrap items-center gap-1.5">
                 {filterTabs.map((tab) => {
-                  const isActive = statusFilter === tab.id;
+                  const isActive = categoryFilter === tab.id;
                   return (
                     <Button
                       key={tab.id}
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => setStatusFilter(tab.id)}
+                      onClick={() => setCategoryFilter(tab.id)}
                       className={cn(
-                        "h-8 px-3.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider border transition-colors",
+                        "h-8 px-3.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider border transition-colors cursor-pointer",
                         isActive
                           ? "bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background"
                           : "border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted"
                       )}
                     >
+                      {tab.dotClass && (
+                        <span
+                          className={cn(
+                            "size-1.5 rounded-full shrink-0",
+                            isActive ? "bg-background" : tab.dotClass
+                          )}
+                        />
+                      )}
                       <span>{tab.label}</span>
                       <span
                         className={cn(
@@ -178,8 +207,9 @@ export function ProjectsCatalog({ projects }: { projects: Project[] }) {
               </div>
 
               <div className="flex flex-col items-end font-mono text-[10px] text-muted-foreground gap-1">
-                <span>{`${completedCount} COMPLETED`}</span>
-                <span>{`${inProgressCount} IN PROGRESS`}</span>
+                <span>{`${categoryCounts.work} CLIENT & WORK`}</span>
+                <span>{`${categoryCounts.academic} ACADEMIC`}</span>
+                <span>{`${categoryCounts.personal} PERSONAL`}</span>
               </div>
             </div>
 
@@ -211,7 +241,7 @@ export function ProjectsCatalog({ projects }: { projects: Project[] }) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setStatusFilter("all");
+                setCategoryFilter("all");
                 setSearchQuery("");
               }}
               className="mt-1 rounded-full border-border hover:bg-foreground hover:text-background font-mono text-xs uppercase"

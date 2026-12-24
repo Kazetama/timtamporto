@@ -17,9 +17,14 @@ import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NAV_ITEMS, SidebarContent } from "@/components/SidebarContent";
 import { PROFILE_INFO } from "@/constants/portfolio";
+import type { CvDocumentMeta } from "@/lib/cv-db";
 import { cn } from "@/lib/utils";
 
-export function MobileNav() {
+export function MobileNav({
+  activeCv = null,
+}: {
+  activeCv?: CvDocumentMeta | null;
+}) {
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
 
@@ -95,6 +100,7 @@ export function MobileNav() {
         <DrawerContent className="before:hidden inset-y-0 left-0 w-[min(290px,86vw)] p-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] rounded-none border-r border-border/90 bg-zinc-100/95 dark:bg-zinc-950 overflow-y-auto scrollbar-none">
           <DrawerTitle className="sr-only">Navigation Sidebar</DrawerTitle>
           <SidebarContent
+            activeCv={activeCv}
             onNavigate={() => setOpen(false)}
             onClose={() => setOpen(false)}
           />

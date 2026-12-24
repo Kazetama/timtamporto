@@ -1,7 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { parseProjectPayload } from "@/lib/projects-db";
+import {
+  cleanupUnreferencedUploadedImages,
+  extractUploadedImageIds,
+  getProjectBySlug,
+  parseProjectPayload,
+} from "@/lib/projects-db";
 import { ensureAuthSchema, getTursoClient } from "@/lib/turso";
 
 interface RouteContext {
@@ -36,22 +41,27 @@ export async function PATCH(request: Request, context: RouteContext) {
     await ensureAuthSchema();
     const db = getTursoClient();
 
-    const existing = await db.execute({
-      sql: `SELECT slug FROM projects WHERE slug = ? LIMIT 1`,
-      args: [slug],
-    });
-
-    if (existing.rows.length === 0) {
+    const previousProject = await getProjectBySlug(slug);
+    if (!previousProject) {
       return NextResponse.json(
         { error: "Project tidak ditemukan di database." },
         { status: 404 }
       );
     }
 
+    const oldImageIds = extractUploadedImageIds([
+      previousProject.imageUrl,
+      ...previousProject.images,
+    ]);
+    const nextImageIds = new Set(
+      extractUploadedImageIds([payload.imageUrl, ...payload.images])
+    );
+    const removedImageIds = oldImageIds.filter((id) => !nextImageIds.has(id));
+
     await db.execute({
       sql: `
         UPDATE projects
-        SET title = ?, description = ?, long_description = ?, tags = ?,
+        SET title = ?, description = ?, long_description = ?, category = ?, context = ?, tags = ?,
             github_url = ?, live_url = ?, status = ?, image_url = ?, images = ?,
             role = ?, features = ?, challenges = ?, solutions = ?, sort_order = ?,
             is_featured = ?, updated_at = ?
@@ -61,6 +71,8 @@ export async function PATCH(request: Request, context: RouteContext) {
         payload.title,
         payload.description,
         payload.longDescription,
+        payload.category,
+        payload.context,
         JSON.stringify(payload.tags),
         payload.githubUrl,
         payload.liveUrl,
@@ -77,6 +89,8 @@ export async function PATCH(request: Request, context: RouteContext) {
         slug,
       ],
     });
+
+    await cleanupUnreferencedUploadedImages(removedImageIds);
 
     revalidatePath("/");
     revalidatePath("/projects");
@@ -102,10 +116,20 @@ export async function DELETE(_request: Request, context: RouteContext) {
     await ensureAuthSchema();
     const db = getTursoClient();
 
+    const targetProject = await getProjectBySlug(slug);
+    const candidateImageIds = targetProject
+      ? extractUploadedImageIds([
+          targetProject.imageUrl,
+          ...targetProject.images,
+        ])
+      : [];
+
     await db.execute({
       sql: `DELETE FROM projects WHERE slug = ?`,
       args: [slug],
     });
+
+    await cleanupUnreferencedUploadedImages(candidateImageIds);
 
     revalidatePath("/");
     revalidatePath("/projects");

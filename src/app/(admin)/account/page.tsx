@@ -32,8 +32,7 @@ export default async function AccountPage() {
   const activeSessions = Number(activeSessionsRes.rows[0]?.total ?? 1);
 
   return (
-    <div className="w-full min-h-screen bg-zinc-100/90 dark:bg-zinc-950 p-2.5 md:pl-0">
-      <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="w-full flex flex-col gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* TOP BENTO HEADER CLUSTER */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 w-full">
           <Card className="lg:col-span-8 justify-between gap-6 p-6 sm:p-8 rounded-2xl md:rounded-3xl border border-border/90 bg-background dark:bg-zinc-900/70 ring-0 shadow-none">
@@ -179,7 +178,6 @@ export default async function AccountPage() {
             {`Registered at ${user.created_at} · Siap dihubungkan ke tabel contacts atau projects dinamis jika dibutuhkan nanti.`}
           </p>
         </Card>
-      </div>
     </div>
   );
 }

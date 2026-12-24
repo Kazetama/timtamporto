@@ -97,6 +97,30 @@ const FALLBACK_LANGUAGES: LanguageStat[] = [
   { name: "PHP", count: 1, percentage: 16, color: "bg-[#4F5D95]" },
 ];
 
+const REPO_LANGUAGE_COLORS: Record<string, string> = {
+  TypeScript: "bg-[#3178c6]",
+  JavaScript: "bg-[#f1e05a]",
+  Python: "bg-[#3572A5]",
+  PHP: "bg-[#4F5D95]",
+  Blade: "bg-[#f7523f]",
+  HTML: "bg-[#e34c26]",
+  CSS: "bg-[#563d7c]",
+  SCSS: "bg-[#c6538c]",
+  Go: "bg-[#00ADD8]",
+  Rust: "bg-[#dea584]",
+  Shell: "bg-[#89e051]",
+  Dockerfile: "bg-[#384d54]",
+  Java: "bg-[#b07219]",
+  Kotlin: "bg-[#A97BFF]",
+  Dart: "bg-[#00B4AB]",
+  Vue: "bg-[#41b883]",
+  "C++": "bg-[#f34b7d]",
+  C: "bg-[#555555]",
+  "Jupyter Notebook": "bg-[#DA5B0B]",
+};
+
+const INITIAL_REPO_LIMIT = 8;
+
 const formatDuration = (ms: number) => {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(totalSeconds / 60);
@@ -148,6 +172,7 @@ export default function DashboardPage() {
     "loading"
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showAllRepos, setShowAllRepos] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
 
   const [spotifyData, setSpotifyData] = useState<SpotifyData>({
@@ -484,7 +509,9 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="py-10 text-center font-mono text-xs text-muted-foreground border border-dashed border-border rounded-2xl">
-                  Loading contribution matrix from GitHub...
+                  {githubSource === "loading" || isRefreshing
+                    ? "Loading contribution matrix from GitHub..."
+                    : "Contribution matrix temporarily unavailable. Click Refresh to retry."}
                 </div>
               )}
 
@@ -520,78 +547,114 @@ export default function DashboardPage() {
                   <h3 className="text-base font-extrabold tracking-tight text-foreground">
                     Public Repositories
                   </h3>
+                  <Badge
+                    variant="outline"
+                    className="h-5 px-2 rounded-full border-border bg-muted/50 font-mono text-[9px] font-bold text-muted-foreground"
+                  >
+                    {`${repos.length} REPOS`}
+                  </Badge>
                 </div>
 
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="h-7 px-3 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-[10px] font-bold uppercase tracking-wider"
-                >
-                  <a
-                    href={`https://github.com/${userData.login}?tab=repositories`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                <div className="flex items-center gap-1.5">
+                  {repos.length > INITIAL_REPO_LIMIT && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowAllRepos((prev) => !prev)}
+                      className="h-7 px-3 rounded-full border-border bg-muted/40 hover:bg-foreground hover:text-background font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                    >
+                      {showAllRepos
+                        ? "Show Less"
+                        : `Show All (${repos.length})`}
+                    </Button>
+                  )}
+
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-3 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-[10px] font-bold uppercase tracking-wider"
                   >
-                    <span>All Repos</span>
-                    <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3" />
-                  </a>
-                </Button>
+                    <a
+                      href={`https://github.com/${userData.login}?tab=repositories`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>GitHub</span>
+                      <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3" />
+                    </a>
+                  </Button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-2.5">
-                {repos.map((repo, idx) => (
-                  <a
-                    key={repo.name}
-                    href={repo.html_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block focus:outline-none"
-                  >
-                    <div className="h-full min-h-[138px] p-4 rounded-2xl border border-border/80 bg-muted/25 hover:bg-foreground hover:text-background hover:border-foreground transition-colors flex flex-col justify-between gap-3">
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[10px] text-muted-foreground group-hover:text-background/70">
-                            {`REPO // 0${idx + 1}`}
-                          </span>
-                          <HugeiconsIcon
-                            icon={ArrowUpRight01Icon}
-                            className="size-3.5 text-muted-foreground group-hover:text-background transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          />
+                {(showAllRepos ? repos : repos.slice(0, INITIAL_REPO_LIMIT)).map(
+                  (repo, idx) => (
+                    <a
+                      key={repo.name}
+                      href={repo.html_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block focus:outline-none"
+                    >
+                      <div className="h-full min-h-[138px] p-4 rounded-2xl border border-border/80 bg-muted/25 hover:bg-foreground hover:text-background hover:border-foreground transition-colors flex flex-col justify-between gap-3">
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] text-muted-foreground group-hover:text-background/70">
+                              {`REPO // ${String(idx + 1).padStart(2, "0")}`}
+                            </span>
+                            <HugeiconsIcon
+                              icon={ArrowUpRight01Icon}
+                              className="size-3.5 text-muted-foreground group-hover:text-background transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            />
+                          </div>
+                          <h4 className="text-sm font-extrabold tracking-tight truncate">
+                            {repo.name}
+                          </h4>
+                          <p className="text-xs text-muted-foreground group-hover:text-background/80 leading-relaxed line-clamp-2">
+                            {repo.description || "No description provided."}
+                          </p>
                         </div>
-                        <h4 className="text-sm font-extrabold tracking-tight truncate">
-                          {repo.name}
-                        </h4>
-                        <p className="text-xs text-muted-foreground group-hover:text-background/80 leading-relaxed line-clamp-2">
-                          {repo.description || "No description provided."}
-                        </p>
-                      </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-border/60 group-hover:border-background/20 font-mono text-[10px]">
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className={`size-2 rounded-full ${
-                              repo.language === "TypeScript"
-                                ? "bg-[#3178c6]"
-                                : repo.language === "Python"
-                                ? "bg-[#3572A5]"
-                                : repo.language === "PHP"
-                                ? "bg-[#4F5D95]"
-                                : "bg-zinc-500"
-                            }`}
-                          />
-                          {repo.language || "Other"}
-                        </span>
-                        <span>
-                          {repo.stargazers_count > 0
-                            ? `★ ${repo.stargazers_count}`
-                            : "OPEN SOURCE"}
-                        </span>
+                        <div className="flex items-center justify-between pt-2 border-t border-border/60 group-hover:border-background/20 font-mono text-[10px]">
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className={`size-2 rounded-full ${
+                                (repo.language &&
+                                  REPO_LANGUAGE_COLORS[repo.language]) ||
+                                "bg-zinc-500"
+                              }`}
+                            />
+                            {repo.language || "Other"}
+                          </span>
+                          <span>
+                            {repo.stargazers_count > 0
+                              ? `★ ${repo.stargazers_count}`
+                              : "OPEN SOURCE"}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </a>
-                ))}
+                    </a>
+                  )
+                )}
               </div>
+
+              {repos.length > INITIAL_REPO_LIMIT && (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAllRepos((prev) => !prev)}
+                    className="h-8 px-4 rounded-full border-border bg-background hover:bg-foreground hover:text-background font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                  >
+                    {showAllRepos
+                      ? "Tampilkan Lebih Sedikit"
+                      : `Lihat Semua ${repos.length} Repositories`}
+                  </Button>
+                </div>
+              )}
             </Card>
           </div>
 

@@ -2,10 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { Sidebar } from "@/components/Sidebar";
-import { MobileNav } from "@/components/MobileNav";
+import { getSiteUrl } from "@/lib/site-url";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { TrakteerButton } from "@/components/TrakteerButton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const figtree = Figtree({subsets:['latin'],variable:'--font-sans'});
@@ -26,7 +24,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Teuku Aryansyah Pratama (Kazeetama) | Full-Stack Web Developer",
     template: "%s | Teuku Aryansyah Pratama",
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "https://github.com/Kazetama",
+    url: siteUrl,
     title: "Teuku Aryansyah Pratama (Kazeetama) - Software Engineer",
     description: "Jelajahi karya dan portofolio Teuku Aryansyah Pratama (Kazeetama), seorang Full-Stack Developer yang memprioritaskan desain atraktif & performa mutakhir.",
     siteName: "Teuku Aryansyah Pratama Portfolio",
@@ -82,21 +83,14 @@ export default function RootLayout({
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", figtree.variable)}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
+      <body className="min-h-screen bg-background text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
           enableSystem={false}
           disableTransitionOnChange
         >
-          <TooltipProvider>
-            <Sidebar />
-            <MobileNav />
-            <main className="flex-1 min-w-0 overflow-x-clip ml-0 md:ml-[280px] pb-28 md:pb-0 bg-background min-h-screen">
-              {children}
-            </main>
-            <TrakteerButton />
-          </TooltipProvider>
+          <TooltipProvider>{children}</TooltipProvider>
         </ThemeProvider>
       </body>
     </html>

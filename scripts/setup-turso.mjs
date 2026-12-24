@@ -68,6 +68,8 @@ async function main() {
         title TEXT NOT NULL,
         description TEXT NOT NULL,
         long_description TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'personal',
+        context TEXT NOT NULL DEFAULT '',
         tags TEXT NOT NULL DEFAULT '[]',
         github_url TEXT,
         live_url TEXT,
@@ -91,6 +93,40 @@ async function main() {
         size_bytes INTEGER NOT NULL,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`,
+      `CREATE TABLE IF NOT EXISTS experiences (
+        id TEXT PRIMARY KEY,
+        role TEXT NOT NULL,
+        organization TEXT NOT NULL,
+        period TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        points TEXT NOT NULL DEFAULT '[]',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+      `CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        message TEXT NOT NULL,
+        topic TEXT NOT NULL DEFAULT '',
+        is_read INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+      `CREATE TABLE IF NOT EXISTS cv_documents (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+        data_base64 TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        download_count INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
       `CREATE TABLE IF NOT EXISTS app_settings (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
@@ -99,15 +135,26 @@ async function main() {
       `CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash)`,
       `CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)`,
       `CREATE INDEX IF NOT EXISTS idx_projects_sort ON projects(sort_order, created_at)`,
+      `CREATE INDEX IF NOT EXISTS idx_experiences_sort ON experiences(sort_order, created_at)`,
+      `CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(is_read, created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_cv_active ON cv_documents(is_active, created_at DESC)`,
     ],
     "write"
   );
 
   const tableInfo = await db.execute("PRAGMA table_info(projects)");
-  const hasImagesCol = tableInfo.rows.some((col) => String(col.name) === "images");
-  if (!hasImagesCol) {
+  const existingCols = new Set(tableInfo.rows.map((col) => String(col.name)));
+  if (!existingCols.has("images")) {
     await db.execute("ALTER TABLE projects ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
     console.log("Migrated projects table: added 'images' column.");
+  }
+  if (!existingCols.has("category")) {
+    await db.execute("ALTER TABLE projects ADD COLUMN category TEXT NOT NULL DEFAULT 'personal'");
+    console.log("Migrated projects table: added 'category' column.");
+  }
+  if (!existingCols.has("context")) {
+    await db.execute("ALTER TABLE projects ADD COLUMN context TEXT NOT NULL DEFAULT ''");
+    console.log("Migrated projects table: added 'context' column.");
   }
 
   const tablesRes = await db.execute(
@@ -120,7 +167,21 @@ async function main() {
 
   const usersCount = await db.execute("SELECT COUNT(*) AS total FROM users");
   const projectsCount = await db.execute("SELECT COUNT(*) AS total FROM projects");
-  console.log("Users:", usersCount.rows[0]?.total ?? 0, "| Projects:", projectsCount.rows[0]?.total ?? 0);
+  const experiencesCount = await db.execute("SELECT COUNT(*) AS total FROM experiences");
+  const messagesCount = await db.execute("SELECT COUNT(*) AS total FROM messages");
+  const cvCount = await db.execute("SELECT COUNT(*) AS total FROM cv_documents");
+  console.log(
+    "Users:",
+    usersCount.rows[0]?.total ?? 0,
+    "| Projects:",
+    projectsCount.rows[0]?.total ?? 0,
+    "| Experiences:",
+    experiencesCount.rows[0]?.total ?? 0,
+    "| Messages:",
+    messagesCount.rows[0]?.total ?? 0,
+    "| CVs:",
+    cvCount.rows[0]?.total ?? 0
+  );
 }
 
 main().catch((err) => {

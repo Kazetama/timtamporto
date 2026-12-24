@@ -1,5 +1,9 @@
 import { PROJECTS } from "@/constants/portfolio";
-import type { Project } from "@/app/projects/types";
+import {
+  normalizeProjectCategory,
+  type Project,
+  type ProjectCategory,
+} from "@/types/project";
 import { ensureAuthSchema, getTursoClient } from "@/lib/turso";
 
 export interface ManagedProject extends Project {
@@ -15,6 +19,8 @@ export interface NormalizedProjectPayload {
   slug: string;
   description: string;
   longDescription: string;
+  category: ProjectCategory;
+  context: string;
   role: string;
   imageUrl: string;
   images: string[];
@@ -61,6 +67,8 @@ export function parseProjectPayload(
   const slug = sanitizeSlug(overrideSlug || String(body.slug || title));
   const description = String(body.description || "").trim();
   const longDescription = String(body.longDescription || "").trim();
+  const category = normalizeProjectCategory(body.category);
+  const context = String(body.context || "").trim();
   const role = String(body.role || "").trim();
 
   const rawImages = normalizeStringArray(body.images);
@@ -83,6 +91,8 @@ export function parseProjectPayload(
     slug,
     description,
     longDescription,
+    category,
+    context,
     role,
     imageUrl,
     images,
@@ -131,6 +141,8 @@ function mapRowToProject(row: Record<string, unknown>): ManagedProject {
     title: String(row.title),
     description: String(row.description),
     longDescription: String(row.long_description || ""),
+    category: normalizeProjectCategory(row.category),
+    context: row.context ? String(row.context) : undefined,
     tags: safeJsonArray(row.tags),
     githubUrl: row.github_url ? String(row.github_url) : undefined,
     liveUrl: row.live_url ? String(row.live_url) : undefined,
@@ -207,5 +219,52 @@ export async function getProjectBySlug(
   } catch (error) {
     console.error("Failed to fetch project by slug from Turso:", error);
     return fallbackProjects().find((p) => p.slug === slug) ?? null;
+  }
+}
+
+export function extractUploadedImageIds(urls: string[]): string[] {
+  const ids = new Set<string>();
+  const pattern = /^\/api\/images\/([a-zA-Z0-9-]+)$/;
+  for (const url of urls) {
+    const match = pattern.exec(url.trim());
+    if (match?.[1]) {
+      ids.add(match[1]);
+    }
+  }
+  return Array.from(ids);
+}
+
+export async function cleanupUnreferencedUploadedImages(
+  candidateIds: string[]
+): Promise<void> {
+  if (candidateIds.length === 0) return;
+
+  try {
+    await ensureAuthSchema();
+    const db = getTursoClient();
+    const projectsRes = await db.execute(
+      `SELECT image_url, images FROM projects`
+    );
+
+    const stillReferenced = new Set<string>();
+    for (const row of projectsRes.rows) {
+      const urls: string[] = [];
+      if (row.image_url) urls.push(String(row.image_url));
+      urls.push(...safeJsonArray(row.images));
+      for (const id of extractUploadedImageIds(urls)) {
+        stillReferenced.add(id);
+      }
+    }
+
+    for (const id of candidateIds) {
+      if (!stillReferenced.has(id)) {
+        await db.execute({
+          sql: `DELETE FROM uploaded_images WHERE id = ?`,
+          args: [id],
+        });
+      }
+    }
+  } catch (error) {
+    console.warn("Orphan uploaded_images cleanup skipped:", error);
   }
 }

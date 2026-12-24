@@ -4,12 +4,17 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowUpRight01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUpRight01Icon,
+  ArrowRight02Icon,
+  Download04Icon,
+} from "@hugeicons/core-free-icons";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { PROFILE_INFO, PROJECTS, ROLES } from "@/constants/portfolio";
+import type { CvDocumentMeta } from "@/lib/cv-db";
 
 const CORE_STACK = [
   { code: "LV", label: "Laravel", tone: "bg-rose-500 text-white" },
@@ -20,8 +25,10 @@ const CORE_STACK = [
 
 export function HeroSection({
   projectCount = PROJECTS.length,
+  activeCv = null,
 }: {
   projectCount?: number;
+  activeCv?: CvDocumentMeta | null;
 }) {
   const [currentRoleIndex, setCurrentRoleIndex] = useState(0);
   const [currentText, setCurrentText] = useState("");
@@ -151,6 +158,22 @@ export function HeroSection({
                 <span className="size-2.5 rounded-[2px] bg-current" />
               </Link>
             </Button>
+
+            {activeCv && (
+              <Button
+                asChild
+                variant="outline"
+                className="h-11 px-5 rounded-full border-border bg-muted/40 hover:bg-foreground hover:text-background font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                <a
+                  href="/api/cv?download=1"
+                  title={`${activeCv.title} (${activeCv.filename})`}
+                >
+                  <HugeiconsIcon icon={Download04Icon} className="size-4" />
+                  <span>Download CV</span>
+                </a>
+              </Button>
+            )}
 
             <Button
               asChild
